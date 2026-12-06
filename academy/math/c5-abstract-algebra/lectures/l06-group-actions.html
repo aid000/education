@@ -187,7 +187,7 @@
         <div class="eq">|cl(x)| = [G : C<sub>G</sub>(x)] = |G| / |C<sub>G</sub>(x)|
         <small>A conjugacy class is large precisely when the centralizer is small: few elements commute with x, so many distinct conjugates.</small></div>
         <p>The class of x has size 1 if and only if gxg<sup>−1</sup> = x for every g, if and only if x commutes with every element of G, if and only if x lies in the <strong>center</strong> Z(G). So the size-1 conjugacy classes are exactly the elements of the center.</p>
-        <p>In S<sub>n</sub>, conjugation has a concrete formula: σ τ σ<sup>−1</sup> is the permutation whose cycle notation is τ's cycle notation with every number replaced by its image under σ. In particular <span class="key">two permutations in S<sub>n</sub> are conjugate if and only if they have the same cycle type</span>. That fails in A<sub>n</sub> for some types (a 5-cycle and its inverse need not be conjugate in A<sub>5</sub>), which is why we stated the criterion in S<sub>n</sub> and not in an arbitrary subgroup.</p>
+        <p>In S<sub>n</sub>, conjugation has a concrete formula: σ τ σ<sup>−1</sup> is the permutation whose cycle notation is τ's cycle notation with every number replaced by its image under σ. In particular <span class="key">two permutations in S<sub>n</sub> are conjugate if and only if they have the same cycle type</span>. That fails in A<sub>n</sub> for some types: the 24 five-cycles of S<sub>5</sub> form a single S<sub>5</sub>-class but split into two A<sub>5</sub>-classes of 12, so (1 2 3 4 5) and (1 3 5 2 4) are conjugate in S<sub>5</sub> and not in A<sub>5</sub>. (A 5-cycle <em>is</em> conjugate to its inverse in A<sub>5</sub>; the inverse sits in the same class of 12. The class sizes in A<sub>5</sub> are 1, 12, 12, 15, 20.) That is why the criterion was stated in S<sub>n</sub> and not in an arbitrary subgroup.</p>
     </section>
 
     <section class="lec">
@@ -240,20 +240,34 @@ from sympy.combinatorics import Permutation
 S4 = SymmetricGroup(4)
 t = Permutation(0, 1, size=4)          <span class="c"># transposition (0 1) in S4</span>
 cls = S4.conjugacy_class(t)
-print(len(cls))                        <span class="c"># 6  = C(4,2)</span>
-print(sorted(cls, key=str))
+print("class size:", len(cls))         <span class="c"># class size: 6</span>
+print("class:", sorted(cls, key=str))
 
-<span class="c"># all conjugacy-class sizes in S4, in the order SymPy returns them:</span>
-print([len(c) for c in S4.conjugacy_classes()])
-<span class="c"># [1, 6, 3, 6, 8]</span>
-<span class="c"># 1 identity + 6 four-cycles + 3 double transpositions</span>
-<span class="c">#   + 6 transpositions + 8 three-cycles = 24</span>
-print(1 + 6 + 3 + 6 + 8)               <span class="c"># 24 = |S4|</span></pre>
-        <p style="font-size:.88rem; color:var(--text2);">The class of transpositions has size 6, matching C(4,2). The five class sizes 1, 6, 3, 6, 8 sum to 24, which is the class equation of S<sub>4</sub> (the center is trivial, so the 1 is just {e}). Re-run the same pattern on S<sub>3</sub> and you should recover [1, 2, 3] in some order — that is 6 = 1 + 2 + 3, the same equation as the worked example.</p>
+def cycle_type(rep):
+    <span class="c"># drop fixed points; the identity is the empty product, written (1,)</span>
+    cs = rep.cycle_structure
+    parts = []
+    for length in sorted((L for L in cs if L &gt; 1), reverse=True):
+        parts.extend([length] * cs[length])
+    return tuple(parts) or (1,)
+
+rows = sorted(
+    (cycle_type(next(iter(c))), len(c)) for c in S4.conjugacy_classes()
+)
+for ct, size in rows:
+    print(f"cycle type {ct}: class size {size}")
+print("sizes sum to", sum(size for _, size in rows))
+<span class="c"># cycle type (1,): class size 1</span>
+<span class="c"># cycle type (2,): class size 6</span>
+<span class="c"># cycle type (2, 2): class size 3</span>
+<span class="c"># cycle type (3,): class size 8</span>
+<span class="c"># cycle type (4,): class size 6</span>
+<span class="c"># sizes sum to 24</span></pre>
+        <p style="font-size:.88rem; color:var(--text2);">The class of transpositions has size 6, matching C(4,2). Sorting by cycle type, rather than by the order <code>conjugacy_classes()</code> happens to return, prints sizes 1 (identity), 6 (transpositions), 3 (double transpositions), 8 (3-cycles) and 6 (4-cycles). Those sum to 24, the class equation of S<sub>4</sub>. The same pattern on S<sub>3</sub> recovers sizes 1, 3 and 2.</p>
     </div>
 
     <div class="ext">
-        <h3>Where this is heading</h3>
+        <h3>🔗 Where this is heading</h3>
         <p>Orbit-stabilizer is the counting theorem of group theory. Next week we apply it to the set of subsets of size p<sup>k</sup> inside a group of order p<sup>k</sup> m, and the output is Sylow's theorems: existence, conjugacy, and the congruence n<sub>p</sub> ≡ 1 (mod p). After that the course turns to rings, where the analogous “action” is multiplication and the analogous “orbit-stabilizer” counting is the Chinese remainder theorem. The finite-group explorer project should, from this week, list conjugacy classes and check the class equation on every named group of order at most 16.</p>
     </div>
 
