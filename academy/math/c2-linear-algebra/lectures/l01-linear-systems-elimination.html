@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mathematics C2 &middot; Lecture 1 &mdash; Linear Systems, Gaussian Elimination &amp; LU</title>
+    <style>
+        :root {
+            --bg: #150a18; --surface: #231029; --surface2: #2e1636; --border: #43204e;
+            --text: #f5eaf8; --text2: #c0a3cc; --accent: #d946ef; --accent2: #f0abfc;
+            --green: #34d399; --amber: #fbbf24; --blue: #60a5fa; --violet: #c084fc; --radius: 14px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
+        .progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0; z-index: 100; transition: width .1s; }
+        .head { padding: 40px 24px 28px; background: linear-gradient(180deg, #2a1033 0%, var(--bg) 100%); border-bottom: 1px solid var(--border); }
+        .head-inner { max-width: 820px; margin: 0 auto; }
+        .breadcrumb { font-size: .8rem; color: var(--text2); margin-bottom: 14px; }
+        .breadcrumb a { color: var(--accent2); text-decoration: none; }
+        .wk-tag { display: inline-block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--accent2); background: rgba(217,70,239,.14); border: 1px solid rgba(217,70,239,.3); padding: 3px 12px; border-radius: 100px; margin-bottom: 12px; }
+        .head h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+        .head .sub { color: var(--text2); margin-top: 8px; font-size: 1rem; }
+        .container { max-width: 820px; margin: 0 auto; padding: 0 24px; }
+        .objectives { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 12px; padding: 20px 22px; margin: 32px 0; }
+        .objectives h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .6px; color: var(--accent2); margin-bottom: 10px; }
+        .objectives ul { margin-left: 18px; }
+        .objectives li { font-size: .92rem; margin-bottom: 5px; }
+        section.lec { margin: 40px 0; }
+        section.lec > h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -.01em; margin-bottom: 6px; padding-top: 8px; }
+        section.lec > h2 .n { color: var(--accent); font-weight: 800; margin-right: 8px; }
+        section.lec p { margin-bottom: 14px; font-size: .96rem; }
+        section.lec h3 { font-size: 1.02rem; font-weight: 700; margin: 22px 0 8px; color: var(--accent2); }
+        section.lec ul, section.lec ol { margin: 0 0 14px 20px; font-size: .94rem; }
+        section.lec li { margin-bottom: 5px; }
+        .eq { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; margin: 16px 0; font-family: 'SF Mono','Fira Code',monospace; font-size: .92rem; color: var(--accent2); text-align: center; }
+        .eq small { display:block; color: var(--text2); font-family: inherit; font-size: .76rem; margin-top: 6px; }
+        strong { color: #fff; }
+        code { font-family: 'SF Mono','Fira Code',monospace; color: var(--accent2); font-size: .9em; }
+        .box { border-radius: 12px; padding: 16px 20px; margin: 18px 0; font-size: .9rem; }
+        .box.analogy { background: rgba(96,165,250,.08); border: 1px solid rgba(96,165,250,.25); }
+        .box.warn { background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.28); color: #f0e1a7; }
+        .box .lbl { font-weight: 700; text-transform: uppercase; font-size: .72rem; letter-spacing: .5px; margin-bottom: 6px; display: block; }
+        .box.analogy .lbl { color: var(--blue); }
+        .box.warn .lbl { color: var(--amber); }
+        .worked { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin: 20px 0; }
+        .worked .lbl { font-weight: 700; color: var(--green); font-size: .76rem; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+        .worked ol { margin-left: 18px; font-size: .92rem; }
+        .worked li { margin-bottom: 6px; }
+        .hands { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--green); border-radius: 12px; padding: 20px 22px; margin: 24px 0; }
+        .hands h3 { color: var(--green); margin-top: 0; }
+        pre { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-family: 'SF Mono','Fira Code',monospace; font-size: .82rem; color: var(--text); line-height: 1.6; margin: 10px 0; }
+        pre .c { color: #9b7fa8; }
+        .fig { margin: 22px 0; text-align: center; }
+        .fig svg { max-width: 100%; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+        .fig figcaption { font-size: .78rem; color: var(--text2); margin-top: 8px; max-width: 560px; margin-left: auto; margin-right: auto; }
+        details.install { margin-top: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+        details.install summary { cursor: pointer; color: var(--green); font-weight: 600; font-size: .88rem; }
+        details.install p { margin: 12px 0 4px; font-size: .84rem; color: var(--text2); }
+        details.install pre { margin: 4px 0; }
+        .recap { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--green); border-radius: 12px; padding: 20px 22px; margin: 40px 0 24px; }
+        .recap h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .6px; color: var(--green); margin-bottom: 12px; }
+        .recap ul { list-style: none; margin: 0; }
+        .recap li { font-size: .92rem; padding: 6px 0 6px 26px; position: relative; }
+        .recap li::before { content: '\2713'; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+        .recap li b { color: var(--accent2); }
+        .recap .next-up { font-size: .86rem; color: var(--text2); margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+        .ext { background: linear-gradient(135deg, #2a1033, #331a3d); border: 1px solid #5a3368; border-radius: 12px; padding: 20px 22px; margin: 28px 0; }
+        .ext h3 { color: var(--violet); font-size: 1rem; margin-bottom: 6px; }
+        .ext p { font-size: .88rem; color: #e8d5f0; }
+        .quiz { margin: 48px 0 24px; }
+        .quiz > h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 4px; }
+        .quiz > .section-sub { color: var(--text2); font-size: .9rem; margin-bottom: 20px; }
+        .q { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
+        .q .qn { font-weight: 700; margin-bottom: 10px; font-size: .96rem; }
+        .q .qn span { color: var(--accent); }
+        .q .opt { font-size: .9rem; padding: 5px 0 5px 4px; color: var(--text2); }
+        .q .opt b { color: var(--text); }
+        .q details { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 12px; }
+        .q summary { cursor: pointer; color: var(--accent2); font-size: .84rem; font-weight: 600; }
+        .q details p { font-size: .88rem; color: var(--text2); margin: 8px 0 0; }
+        .q details .ans { color: var(--green); font-weight: 700; }
+        .lec-nav { display: flex; justify-content: space-between; gap: 12px; margin: 40px 0; flex-wrap: wrap; }
+        .lec-nav a { flex: 1; min-width: 200px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; text-decoration: none; color: inherit; transition: border-color .15s; }
+        .lec-nav a:hover { border-color: var(--accent); }
+        .lec-nav .dir { font-size: .72rem; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; }
+        .lec-nav .ttl { font-weight: 700; font-size: .92rem; margin-top: 2px; }
+        .lec-nav a.disabled { opacity: .45; pointer-events: none; }
+        .lec-nav a.next { text-align: right; }
+        footer { text-align: center; padding: 36px 24px; color: var(--text2); font-size: .8rem; border-top: 1px solid var(--border); }
+        footer a { color: var(--accent2); text-decoration: none; }
+    </style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<header class="head">
+    <div class="head-inner">
+        <div class="breadcrumb"><a href="../../../index.html">Academy</a> / <a href="../../index.html">Mathematics</a> / <a href="../index.html">C2 Linear Algebra</a> / Lecture 1</div>
+        <span class="wk-tag">Week 1 &middot; Lecture 1</span>
+        <h1>Linear Systems, Gaussian Elimination &amp; LU</h1>
+        <p class="sub">Every linear algebra course starts where school algebra stopped: solving several equations at once, systematically enough that a computer could do it.</p>
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="objectives">
+        <h2>&#127919; Learning Objectives</h2>
+        <ul>
+            <li>Write a linear system as an augmented matrix and as A<strong>x</strong> = <strong>b</strong>.</li>
+            <li>Carry out Gaussian elimination to row-echelon form.</li>
+            <li>Identify pivot and free variables and describe the full solution set.</li>
+            <li>Classify a system as having one solution, none, or infinitely many.</li>
+            <li>Explain what LU factorisation records and why it is reused.</li>
+        </ul>
+    </div>
+
+    <section class="lec">
+        <h2><span class="n">1.1</span>Three Ways to Read One System</h2>
+        <p>A linear system can be read three ways, and fluency means switching between them without thinking:</p>
+        <ul>
+            <li><strong>Row picture</strong> &mdash; each equation is a line (or plane). Solutions are intersections.</li>
+            <li><strong>Column picture</strong> &mdash; A<strong>x</strong> = <strong>b</strong> asks: which <em>combination</em> of A's columns produces <strong>b</strong>?</li>
+            <li><strong>Matrix picture</strong> &mdash; A is a <em>function</em> taking <strong>x</strong> to A<strong>x</strong>; we are inverting it.</li>
+        </ul>
+        <div class="eq">A<strong>x</strong> = <strong>b</strong> &nbsp;&#10233;&nbsp; x&#8321;<strong>a</strong>&#8321; + x&#8322;<strong>a</strong>&#8322; + &hellip; + x<sub>n</sub><strong>a</strong><sub>n</sub> = <strong>b</strong><small>The column picture. It is the one that makes span, independence and rank obvious later &mdash; learn to prefer it.</small></div>
+        <div class="box analogy"><span class="lbl">Analogy</span>The row picture asks &ldquo;where do these constraints meet?&rdquo; The column picture asks &ldquo;what can I <em>build</em> from these ingredients?&rdquo; Same arithmetic, different question &mdash; and almost every theorem in this course is easier from the second viewpoint.</div>
+    </section>
+    <section class="lec">
+        <h2><span class="n">1.2</span>Gaussian Elimination</h2>
+        <p>Three <strong>row operations</strong> change the equations without changing the solution set: swap two rows, scale a row by a nonzero constant, add a multiple of one row to another. Applied systematically they drive the matrix to <strong>row-echelon form</strong> &mdash; a staircase of leading entries called <strong>pivots</strong>.</p>
+        <p>Columns with a pivot correspond to <strong>pivot variables</strong>; columns without one give <strong>free variables</strong>, which you may set arbitrarily. Counting them answers the existence-and-uniqueness question immediately:</p>
+        <div class="eq">free variables = n &minus; (number of pivots)<small>No free variables and consistent &#10233; one solution. Free variables and consistent &#10233; infinitely many. A pivot in the augmented column alone &#10233; <b>no</b> solution.</small></div>
+        <div class="box warn"><span class="lbl">Common mistake</span>A row of zeros is <em>not</em> automatically a contradiction. <code>0 0 0 | 0</code> is a harmless redundant equation (it signals a free variable); <code>0 0 0 | 5</code> says 0 = 5 and kills the system. Reading the augmented column is the whole difference between &ldquo;infinitely many&rdquo; and &ldquo;none&rdquo;.</div>
+        <div class="worked">
+            <div class="lbl">&#10022; Worked Example &mdash; a system with a free variable</div>
+            <p style="font-size:.92rem;margin-bottom:10px;">Solve x + 2y + 3z = 6, &nbsp;2x + 4y + 8z = 16, &nbsp;x + 2y + 4z = 8.</p>
+            <ol>
+                <li>Augmented: [1 2 3 | 6; 2 4 8 | 16; 1 2 4 | 8].</li>
+                <li>R2 &minus; 2R1 &rarr; [0 0 2 | 4]; &nbsp;R3 &minus; R1 &rarr; [0 0 1 | 2].</li>
+                <li>R3 &minus; &frac12;R2 &rarr; [0 0 0 | 0] &mdash; redundant, not contradictory.</li>
+                <li>Pivots in columns 1 and 3 &#10233; y is <strong>free</strong>. From R2: z = 2. From R1: x = 6 &minus; 2y &minus; 6 = &minus;2y.</li>
+                <li>Solution set: <strong>(x, y, z) = (&minus;2t, t, 2)</strong> &mdash; a <em>line</em> of solutions, one for each t.</li>
+            </ol>
+        </div>
+    </section>
+    <section class="lec">
+        <h2><span class="n">1.3</span>LU Factorisation</h2>
+        <p>Elimination without row swaps factors A into a <strong>lower</strong> triangular L (recording the multipliers you used) times an <strong>upper</strong> triangular U (the echelon form):</p>
+        <div class="eq">A = LU &nbsp;&nbsp;(or PA = LU with row swaps)<small>L stores <em>what you did</em>; U stores <em>what you got</em>. Nothing is thrown away.</small></div>
+        <p>The point is reuse. Elimination costs about n&sup3;&#8260;3 operations, but once you have L and U, each new right-hand side costs only ~n&sup2; by solving L<strong>y</strong> = <strong>b</strong> then U<strong>x</strong> = <strong>y</strong>. Solving twenty systems with the same A is therefore barely more expensive than solving one.</p>
+        <div class="hands">
+            <h3>&#128295; Hands-on &mdash; elimination and LU</h3>
+            <pre><span class="c"># pip install numpy sympy scipy</span>
+import numpy as np
+from sympy import Matrix
+
+A = Matrix([[1,2,3],[2,4,8],[1,2,4]]); b = Matrix([6,16,8])
+print(A.rref())                 <span class="c"># reduced echelon form + pivot columns (0, 2)</span>
+print(A.rank())                 <span class="c"># 2  -> one free variable among 3 unknowns</span>
+print(A.gauss_jordan_solve(b))  <span class="c"># parametric solution with one free parameter</span>
+
+from scipy.linalg import lu, lu_factor, lu_solve
+M = np.array([[2.,1,1],[4,-6,0],[-2,7,2]])
+P, Lo, Up = lu(M)
+print(np.allclose(P @ Lo @ Up, M))      <span class="c"># True   -- PA = LU</span>
+
+lu_piv = lu_factor(M)                   <span class="c"># factor ONCE</span>
+for rhs in ([5.,-2,9], [1.,0,0], [0.,1,0]):
+    print(lu_solve(lu_piv, rhs))        <span class="c"># reuse for each new b, ~n^2 each</span></pre>
+            <details class="install"><summary>Week-1 setup</summary><p>One command for the whole course:</p><pre>pip install numpy sympy scipy matplotlib</pre><p>Check: <code>python -c "import numpy, sympy, scipy; print('ok')"</code>.</p></details>
+        </div>
+    </section>
+
+    <div class="quiz">
+        <h2>Check Yourself</h2>
+        <p class="section-sub">Five questions. Answer before revealing &mdash; the explanation is the point.</p>
+        <div class="q">
+            <div class="qn"><span>Q1.</span> Which row operation is <em>not</em> allowed in Gaussian elimination?</div>
+            <div class="opt"><b>A.</b> Swapping two rows</div>
+            <div class="opt"><b>B.</b> Multiplying a row by 0</div>
+            <div class="opt"><b>C.</b> Adding a multiple of one row to another</div>
+            <div class="opt"><b>D.</b> Multiplying a row by &minus;3</div>
+            <details><summary>Show answer</summary><p><span class="ans">B.</span> Scaling by zero destroys information &mdash; it replaces an equation by 0 = 0 and can enlarge the solution set. Any <em>nonzero</em> scalar is fine.</p></details>
+        </div>
+        <div class="q">
+            <div class="qn"><span>Q2.</span> A consistent system with 5 unknowns and 3 pivots has&hellip;</div>
+            <div class="opt"><b>A.</b> a unique solution</div>
+            <div class="opt"><b>B.</b> no solution</div>
+            <div class="opt"><b>C.</b> exactly 3 solutions</div>
+            <div class="opt"><b>D.</b> infinitely many solutions</div>
+            <details><summary>Show answer</summary><p><span class="ans">D.</span> 5 &minus; 3 = 2 free variables, each ranging over all reals, so the solution set is a 2-parameter family. Uniqueness would require a pivot in every column.</p></details>
+        </div>
+        <div class="q">
+            <div class="qn"><span>Q3.</span> The row <code>0 0 0 | 7</code> in an augmented matrix means&hellip;</div>
+            <div class="opt"><b>A.</b> the system is inconsistent</div>
+            <div class="opt"><b>B.</b> there is a free variable</div>
+            <div class="opt"><b>C.</b> the equation is redundant</div>
+            <div class="opt"><b>D.</b> the matrix is singular but solvable</div>
+            <details><summary>Show answer</summary><p><span class="ans">A.</span> It asserts 0 = 7. A row of zeros with a <em>zero</em> augmented entry would instead be redundant and signal a free variable &mdash; the distinction is the whole point.</p></details>
+        </div>
+        <div class="q">
+            <div class="qn"><span>Q4.</span> In the column picture, A<strong>x</strong> = <strong>b</strong> asks whether&hellip;</div>
+            <div class="opt"><b>A.</b> the rows of A are independent</div>
+            <div class="opt"><b>B.</b> A is square</div>
+            <div class="opt"><b>C.</b> <strong>b</strong> is a linear combination of A's columns</div>
+            <div class="opt"><b>D.</b> det A &ne; 0</div>
+            <details><summary>Show answer</summary><p><span class="ans">C.</span> A<strong>x</strong> is exactly x&#8321;<strong>a</strong>&#8321; + &hellip; + x<sub>n</sub><strong>a</strong><sub>n</sub>. Solvability is therefore membership of <strong>b</strong> in the column space &mdash; the idea Week 3 formalises.</p></details>
+        </div>
+        <div class="q">
+            <div class="qn"><span>Q5.</span> The practical value of storing A = LU is that&hellip;</div>
+            <div class="opt"><b>A.</b> it makes A symmetric</div>
+            <div class="opt"><b>B.</b> each new right-hand side is much cheaper to solve</div>
+            <div class="opt"><b>C.</b> it guarantees A is invertible</div>
+            <div class="opt"><b>D.</b> it reduces round-off to zero</div>
+            <details><summary>Show answer</summary><p><span class="ans">B.</span> Factor once at ~n&sup3;/3, then every extra <strong>b</strong> costs only ~n&sup2; via two triangular solves. It says nothing about symmetry or invertibility, and does not eliminate round-off.</p></details>
+        </div>
+    </div>
+
+    <div class="recap">
+        <h2>&#10003; What you learned</h2>
+        <ul>
+            <li>Row, <b>column</b> and matrix readings of A<b>x</b> = <b>b</b> &mdash; prefer the column picture.</li>
+            <li><b>Gaussian elimination</b> and row-echelon form; pivot vs free variables.</li>
+            <li>Free variables = n &minus; pivots; a pivot in the augmented column alone means <b>no</b> solution.</li>
+            <li><code>0 0 0 | 0</code> is redundant; <code>0 0 0 | 5</code> is a contradiction.</li>
+            <li><b>A = LU</b> records the elimination so extra right-hand sides cost ~n&sup2; instead of ~n&sup3;.</li>
+        </ul>
+        <p class="next-up">Next up &mdash; Week 2: vector spaces. The same arithmetic, stated abstractly enough that it applies to polynomials and functions too.</p>
+    </div>
+
+    <div class="lec-nav">
+        <a href="../index.html"><div class="dir">&larr; Course</div><div class="ttl">C2 Syllabus</div></a>
+        <a class="next" href="l02-vector-spaces-span-independence.html"><div class="dir">Week 2 &rarr;</div><div class="ttl">Vector Spaces, Subspaces, Span &amp; Independence</div></a>
+    </div>
+
+</div>
+
+<footer>
+    <p><a href="../index.html">&larr; C2 Linear Algebra</a> &middot; <a href="../../index.html">Mathematics</a> &middot; <a href="../../../index.html">Academy</a></p>
+    <p style="margin-top:8px; opacity:.7;">AI tools were used to generate part of the content.</p>
+</footer>
+
+<script>
+    const bar = document.getElementById('progress');
+    window.addEventListener('scroll', () => {
+        const h = document.documentElement;
+        bar.style.width = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100 + '%';
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mathematics C5 · Lecture 10 — A First Look at Galois + Capstone</title>
+    <style>
+        :root {
+            --bg: #150a18; --surface: #231029; --surface2: #2e1636; --border: #43204e;
+            --text: #f5eaf8; --text2: #c0a3cc; --accent: #d946ef; --accent2: #f0abfc;
+            --green: #34d399; --amber: #fbbf24; --blue: #60a5fa; --violet: #a78bfa; --radius: 14px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
+        .progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0; z-index: 100; transition: width .1s; }
+
+        .head { padding: 40px 24px 28px; background: linear-gradient(180deg, #2a1033 0%, var(--bg) 100%); border-bottom: 1px solid var(--border); }
+        .head-inner { max-width: 820px; margin: 0 auto; }
+        .breadcrumb { font-size: .8rem; color: var(--text2); margin-bottom: 14px; }
+        .breadcrumb a { color: var(--accent2); text-decoration: none; }
+        .wk-tag { display: inline-block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--accent2); background: rgba(217,70,239,.14); border: 1px solid rgba(217,70,239,.3); padding: 3px 12px; border-radius: 100px; margin-bottom: 12px; }
+        .head h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+        .head .sub { color: var(--text2); margin-top: 8px; font-size: 1rem; }
+
+        .container { max-width: 820px; margin: 0 auto; padding: 0 24px; }
+
+        .objectives { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 12px; padding: 20px 22px; margin: 32px 0; }
+        .objectives h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .6px; color: var(--accent2); margin-bottom: 10px; }
+        .objectives ul { margin-left: 18px; }
+        .objectives li { font-size: .92rem; margin-bottom: 5px; }
+
+        section.lec { margin: 40px 0; }
+        section.lec > h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -.01em; margin-bottom: 6px; padding-top: 8px; }
+        section.lec > h2 .n { color: var(--accent); font-weight: 800; margin-right: 8px; }
+        section.lec p { margin-bottom: 14px; font-size: .96rem; }
+        section.lec h3 { font-size: 1.02rem; font-weight: 700; margin: 22px 0 8px; color: var(--accent2); }
+        .eq { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; margin: 16px 0; font-family: 'SF Mono','Fira Code',monospace; font-size: .92rem; color: var(--accent2); text-align: center; }
+        .eq small { display:block; color: var(--text2); font-family: inherit; font-size: .76rem; margin-top: 6px; }
+        strong { color: #fff; }
+        .key { color: var(--accent2); font-weight: 600; }
+
+        .box { border-radius: 12px; padding: 16px 20px; margin: 18px 0; font-size: .9rem; }
+        .box.analogy { background: rgba(103,232,249,.1); border: 1px solid rgba(103,232,249,.28); }
+        .box.warn { background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.28); color: #f0e1a7; }
+        .box .lbl { font-weight: 700; text-transform: uppercase; font-size: .72rem; letter-spacing: .5px; margin-bottom: 6px; display: block; }
+        .box.analogy .lbl { color: var(--blue); }
+        .box.warn .lbl { color: var(--amber); }
+
+        .worked { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin: 20px 0; }
+        .worked .lbl { font-weight: 700; color: var(--green); font-size: .76rem; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+        .worked ol { margin-left: 18px; font-size: .92rem; }
+        .worked li { margin-bottom: 6px; }
+
+        .hands { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--green); border-radius: 12px; padding: 20px 22px; margin: 24px 0; }
+        .hands h3 { color: var(--green); margin-top: 0; }
+        pre { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-family: 'SF Mono','Fira Code',monospace; font-size: .82rem; color: var(--text); line-height: 1.6; margin: 10px 0; }
+        pre .c { color: #8b6b96; }
+
+        .fig { margin: 22px 0; text-align: center; }
+        .fig svg { max-width: 100%; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+        .fig figcaption { font-size: .78rem; color: var(--text2); margin-top: 8px; max-width: 560px; margin-left: auto; margin-right: auto; }
+
+        details.install { margin-top: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+        details.install summary { cursor: pointer; color: var(--green); font-weight: 600; font-size: .88rem; }
+        details.install p { margin: 12px 0 4px; font-size: .84rem; color: var(--text2); }
+        details.install p:first-of-type { margin-top: 14px; }
+        details.install pre { margin: 4px 0; }
+        details.install code { font-family: 'SF Mono','Fira Code',monospace; color: var(--accent2); }
+
+        .recap { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--green); border-radius: 12px; padding: 20px 22px; margin: 40px 0 24px; }
+        .recap h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .6px; color: var(--green); margin-bottom: 12px; }
+        .recap ul { list-style: none; margin: 0; }
+        .recap li { font-size: .92rem; padding: 6px 0 6px 26px; position: relative; }
+        .recap li::before { content: '✓'; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+        .recap li b { color: var(--accent2); }
+        .recap .next-up { font-size: .86rem; color: var(--text2); margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+
+        .ext { background: linear-gradient(135deg, #2a1033, #2e1636); border: 1px solid #43204e; border-radius: 12px; padding: 20px 22px; margin: 28px 0; }
+        .ext h3 { color: var(--violet); font-size: 1rem; margin-bottom: 6px; }
+        .ext p { font-size: .88rem; color: #e9d5f0; }
+
+        .quiz { margin: 48px 0 24px; }
+        .quiz > h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 4px; }
+        .quiz > .section-sub { color: var(--text2); font-size: .9rem; margin-bottom: 20px; }
+        .q { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
+        .q .qn { font-weight: 700; margin-bottom: 10px; font-size: .96rem; }
+        .q .qn span { color: var(--accent); }
+        .q .opt { font-size: .9rem; padding: 5px 0 5px 4px; color: var(--text2); }
+        .q .opt b { color: var(--text); }
+        .q details { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 12px; }
+        .q summary { cursor: pointer; color: var(--accent2); font-size: .84rem; font-weight: 600; }
+        .q details p { font-size: .88rem; color: var(--text2); margin: 8px 0 0; }
+        .q details .ans { color: var(--green); font-weight: 700; }
+
+        .discussion { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--violet); border-radius: 14px; padding: 24px; margin: 48px 0 24px; }
+        .disc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .disc-head h2 { font-size: 1.3rem; font-weight: 700; }
+        .wkbadge { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--violet); background: rgba(167,139,250,.12); border: 1px solid rgba(167,139,250,.3); padding: 3px 10px; border-radius: 100px; }
+        .disc-prompt { font-size: .98rem; margin: 6px 0 14px; }
+        .disc-item textarea { width: 100%; min-height: 120px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); font-family: inherit; font-size: .92rem; line-height: 1.6; resize: vertical; }
+        .disc-item textarea:focus { outline: none; border-color: var(--accent); }
+        .disc-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+        .btn { font-family: inherit; font-size: .86rem; font-weight: 600; border-radius: 10px; padding: 9px 16px; cursor: pointer; border: 1px solid; transition: transform .08s, background .15s, border-color .15s; }
+        .btn:active { transform: translateY(1px); }
+        .btn-primary { background: var(--accent); color: #1a081e; border-color: var(--accent); }
+        .btn-primary:hover { background: var(--accent2); }
+        .btn-ghost { background: transparent; color: var(--text2); border-color: var(--border); }
+        .btn-ghost:hover { border-color: var(--text2); color: var(--text); }
+        .disc-meta { display: flex; align-items: center; gap: 14px; margin-top: 10px; min-height: 18px; }
+        .saved-note { font-size: .74rem; color: var(--text2); }
+        .toast { font-size: .78rem; color: var(--green); opacity: 0; transition: opacity .2s; }
+        .toast.show { opacity: 1; }
+        .disc-model { margin-top: 18px; border-top: 1px dashed var(--border); padding-top: 16px; }
+        .disc-model h4 { font-size: .76rem; text-transform: uppercase; letter-spacing: .5px; color: var(--accent2); margin: 14px 0 8px; }
+        .disc-model h4:first-child { margin-top: 0; }
+        .disc-model p { font-size: .9rem; color: var(--text2); margin-bottom: 8px; }
+        .rubric { list-style: none; margin: 0; }
+        .rubric li { font-size: .86rem; padding: 4px 0 4px 24px; position: relative; color: var(--text2); }
+        .rubric li::before { content: '✓'; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+
+        .lec-nav { display: flex; justify-content: space-between; gap: 12px; margin: 40px 0; flex-wrap: wrap; }
+        .lec-nav a { flex: 1; min-width: 200px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; text-decoration: none; color: inherit; transition: border-color .15s; }
+        .lec-nav a:hover { border-color: var(--accent); }
+        .lec-nav .dir { font-size: .72rem; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; }
+        .lec-nav .ttl { font-weight: 700; font-size: .92rem; margin-top: 2px; }
+        .lec-nav a.disabled { opacity: .45; pointer-events: none; }
+        .lec-nav a.next { text-align: right; }
+
+        footer { text-align: center; padding: 36px 24px; color: var(--text2); font-size: .8rem; border-top: 1px solid var(--border); }
+        footer a { color: var(--accent2); text-decoration: none; }
+    </style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<header class="head">
+    <div class="head-inner">
+        <div class="breadcrumb"><a href="../../../index.html">Academy</a> / <a href="../../index.html">Mathematics</a> / <a href="../index.html">C5 Abstract Algebra</a> / Lecture 10</div>
+        <span class="wk-tag">Week 10 · Lecture 10 · Project due</span>
+        <h1>A First Look at Galois + Capstone</h1>
+        <p class="sub">Splitting fields, Gal(K/F), the order-reversing correspondence, and a finite-group explorer. The project is due; the final exam is next.</p>
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="objectives">
+        <h2>Learning Objectives</h2>
+        <ul>
+            <li>Define the splitting field of a polynomial and the separability condition gcd(f, f′) = 1.</li>
+            <li>Define Gal(K/F) = Aut(K/F), and use |Gal(K/F)| = [K : F] when K/F is finite Galois.</li>
+            <li>State the Galois correspondence as an order-reversing bijection between subgroups of Gal and intermediate fields.</li>
+            <li>Work the correspondence completely for K = ℚ(√2, √3), including the three quadratic subfields.</li>
+            <li>Run a SymPy explorer that prints |G|, the counts n<sub>p</sub>, and a Lagrange numerical check for C<sub>15</sub>, D<sub>4</sub>, S<sub>3</sub>, and A<sub>4</sub>.</li>
+        </ul>
+    </div>
+
+    <section class="lec">
+        <h2><span class="n">10.1</span>Splitting fields and Gal(K/F)</h2>
+        <p>Let F be a field and f ∈ F[x] a nonconstant polynomial. A <strong>splitting field</strong> of f over F is an extension K/F in which f factors as a product of linear terms, and which is generated over F by the roots of f. Splitting fields exist and are unique up to an F-isomorphism (we take that as a theorem). Example: the splitting field of x<sup>2</sup> − 2 over ℚ is ℚ(√2); the splitting field of x<sup>3</sup> − 2 over ℚ is larger than ℚ(∛2), because the other two roots are complex — you also need a primitive cube root of unity ω, and K = ℚ(∛2, ω) has degree 6 over ℚ.</p>
+        <p>A polynomial is <strong>separable</strong> if it has distinct roots in a splitting field, equivalently gcd(f, f′) = 1 in F[x]. Over a field of characteristic 0 every irreducible is separable. Over F<sub>p</sub> the standard example of inseparability is x<sup>p</sup> − a when a is not a p-th power; we will not need inseparable extensions in this first look.</p>
+        <p>An F-automorphism of K is a field automorphism σ: K → K with σ(a) = a for every a in F. The set of all of them is a group under composition:</p>
+        <div class="eq">Gal(K/F) := Aut(K/F) = { σ ∈ Aut(K) : σ|<sub>F</sub> = id }
+        <small>When K/F is finite and Galois (normal and separable — equivalently, K is a splitting field of a separable polynomial over F), one has |Gal(K/F)| = [K : F].</small></div>
+        <p>The equality |Gal| = degree is the numerical heart of the theory. Without the Galois hypothesis it can fail: Aut(ℚ(∛2)/ℚ) is trivial, because any automorphism is determined by where it sends ∛2, the only root of x<sup>3</sup> − 2 that lives in the real field ℚ(∛2) is ∛2 itself, and [ℚ(∛2) : ℚ] = 3 ≠ 1. Passing to the splitting field ℚ(∛2, ω) restores |Gal| = 6 = [K : ℚ], and Gal ≅ S<sub>3</sub>.</p>
+        <div class="box analogy"><span class="lbl">Analogy</span>Gal(K/F) is the symmetry group of K as an extension of F — the same slogan as Week 6, with “moving roots of polynomials” in place of “rotating a cube.” An F-automorphism has to fix F, so it can only permute roots of polynomials that have coefficients in F. The Galois correspondence is a bilingual dictionary: subgroups of that symmetry group translate into intermediate fields, and inclusion of subgroups reverses inclusion of fields, the way a larger group of symmetries can only fix a smaller set of points.</div>
+    </section>
+
+    <section class="lec">
+        <h2><span class="n">10.2</span>The correspondence, as a slogan</h2>
+        <p>Let K/F be finite Galois with G = Gal(K/F). For a subgroup H ≤ G write K<sup>H</sup> = { a ∈ K : σ(a) = a for all σ ∈ H }, the <strong>fixed field</strong> of H. For an intermediate field F ⊆ E ⊆ K write Gal(K/E) = { σ ∈ G : σ|<sub>E</sub> = id }, which is a subgroup of G.</p>
+        <div class="eq">H  ↦  K<sup>H</sup> &nbsp;&nbsp;&nbsp; and &nbsp;&nbsp;&nbsp; E  ↦  Gal(K/E)
+        <small>are mutually inverse, order-reversing bijections between subgroups of G and intermediate fields F ⊆ E ⊆ K. In particular |H| = [K : K<sup>H</sup>] and [G : H] = [K<sup>H</sup> : F].</small></div>
+        <p>Order-reversing means H<sub>1</sub> ⊆ H<sub>2</sub> implies K<sup>H<sub>2</sub></sup> ⊆ K<sup>H<sub>1</sub></sup>: a larger group of symmetries fixes a smaller field. The bottom of the subgroup lattice (H = {id}) corresponds to the top of the field lattice (K itself). The top of the subgroup lattice (H = G) corresponds to the bottom of the field lattice (F, because K/F Galois means the only elements fixed by every automorphism are the elements of F).</p>
+        <p>A further slogan, used but not proved: H is normal in G if and only if K<sup>H</sup>/F is Galois, in which case Gal(K<sup>H</sup>/F) ≅ G/H. That is the field-theoretic cousin of “normal subgroup ⇒ quotient group.”</p>
+        <div class="box warn"><span class="lbl">Common mistake</span>Drawing the correspondence as order-<em>preserving</em>, or writing |Gal(K/F)| = [K : F] for an extension that is not Galois. The real cubic field ℚ(∛2)/ℚ is the standard trap: degree 3, automorphism group of order 1. And a larger subgroup corresponds to a <em>smaller</em> fixed field — if you match Gal to K and {id} to F you have the lattice upside down.</div>
+    </section>
+
+    <section class="lec">
+        <h2><span class="n">10.3</span>Worked correspondence: ℚ(√2, √3)</h2>
+        <p>Let K = ℚ(√2, √3). Then x<sup>2</sup> − 3 is irreducible over ℚ(√2) (3 is not a square there), so [K : ℚ(√2)] = 2 and [K : ℚ] = 4, with basis {1, √2, √3, √6}. The polynomial (x<sup>2</sup> − 2)(x<sup>2</sup> − 3) splits completely in K and is separable, so K/ℚ is Galois of degree 4 and |Gal(K/ℚ)| = 4.</p>
+        <p>Any ℚ-automorphism is determined by σ(√2) = ±√2 and σ(√3) = ±√3, independently. Write</p>
+        <div class="eq">σ: √2 ↦ −√2, √3 ↦ √3; &nbsp;&nbsp; τ: √2 ↦ √2, √3 ↦ −√3; &nbsp;&nbsp; στ: both signs flip
+        <small>Then Gal(K/ℚ) = { id, σ, τ, στ } ≅ ℤ/2ℤ × ℤ/2ℤ. Note στ(√6) = στ(√2 √3) = (−√2)(−√3) = √6, so στ fixes ℚ(√6).</small></div>
+        <p>The three subgroups of order 2 are ⟨σ⟩, ⟨τ⟩, ⟨στ⟩, and the correspondence sends them to the three quadratic fields:</p>
+        <figure class="fig">
+            <svg viewBox="0 0 640 260" role="img" aria-label="Galois correspondence for Q of square root 2 and square root 3. Left lattice of fields, right lattice of subgroups, matched by dashed lines, order reversing.">
+                <text x="170" y="26" fill="#f0abfc" font-size="13" font-weight="700" text-anchor="middle" font-family="-apple-system, sans-serif">fields</text>
+                <text x="470" y="26" fill="#34d399" font-size="13" font-weight="700" text-anchor="middle" font-family="-apple-system, sans-serif">subgroups of Gal</text>
+                <rect x="95" y="40" width="150" height="32" rx="8" fill="rgba(217,70,239,.12)" stroke="#d946ef" stroke-width="2"/>
+                <text x="170" y="61" fill="#f5eaf8" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">K = Q(√2, √3)</text>
+                <rect x="24" y="110" width="88" height="32" rx="8" fill="rgba(167,139,250,.12)" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="68" y="131" fill="#f5eaf8" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">Q(√2)</text>
+                <rect x="126" y="110" width="88" height="32" rx="8" fill="rgba(167,139,250,.12)" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="170" y="131" fill="#f5eaf8" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">Q(√3)</text>
+                <rect x="228" y="110" width="88" height="32" rx="8" fill="rgba(167,139,250,.12)" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="272" y="131" fill="#f5eaf8" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">Q(√6)</text>
+                <rect x="95" y="180" width="150" height="32" rx="8" fill="rgba(52,211,153,.12)" stroke="#34d399" stroke-width="2"/>
+                <text x="170" y="201" fill="#f5eaf8" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">Q</text>
+                <rect x="395" y="40" width="150" height="32" rx="8" fill="rgba(52,211,153,.12)" stroke="#34d399" stroke-width="2"/>
+                <text x="470" y="61" fill="#f5eaf8" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">{id}</text>
+                <rect x="324" y="110" width="88" height="32" rx="8" fill="rgba(167,139,250,.12)" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="368" y="131" fill="#f5eaf8" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">⟨τ⟩</text>
+                <rect x="426" y="110" width="88" height="32" rx="8" fill="rgba(167,139,250,.12)" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="470" y="131" fill="#f5eaf8" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">⟨σ⟩</text>
+                <rect x="528" y="110" width="88" height="32" rx="8" fill="rgba(167,139,250,.12)" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="572" y="131" fill="#f5eaf8" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">⟨στ⟩</text>
+                <rect x="395" y="180" width="150" height="32" rx="8" fill="rgba(217,70,239,.12)" stroke="#d946ef" stroke-width="2"/>
+                <text x="470" y="201" fill="#f5eaf8" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">Gal ≅ Z2 × Z2</text>
+                <line x1="170" y1="72" x2="68" y2="110" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="170" y1="72" x2="170" y2="110" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="170" y1="72" x2="272" y2="110" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="68" y1="142" x2="170" y2="180" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="170" y1="142" x2="170" y2="180" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="272" y1="142" x2="170" y2="180" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="470" y1="72" x2="368" y2="110" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="470" y1="72" x2="470" y2="110" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="470" y1="72" x2="572" y2="110" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="368" y1="142" x2="470" y2="180" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="470" y1="142" x2="470" y2="180" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="572" y1="142" x2="470" y2="180" stroke="#c0a3cc" stroke-width="1"/>
+                <line x1="245" y1="56" x2="395" y2="56" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="4 3"/>
+                <line x1="112" y1="126" x2="324" y2="126" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="4 3"/>
+                <line x1="245" y1="196" x2="395" y2="196" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="4 3"/>
+                <text x="320" y="244" fill="#c0a3cc" font-size="12" text-anchor="middle" font-family="-apple-system, sans-serif">dashed: correspondence. Larger subgroup, smaller field. |Gal| = 4 = [K : Q].</text>
+            </svg>
+            <figcaption>Left: intermediate fields. Right: subgroups of Gal. The match is order-reversing: K ↔ {id}, ℚ(√2) ↔ ⟨τ⟩ (τ flips √3 and fixes √2), ℚ(√3) ↔ ⟨σ⟩, ℚ(√6) ↔ ⟨στ⟩, ℚ ↔ Gal.</figcaption>
+        </figure>
+        <p>Numeric check: |Gal| = 4 and [K : ℚ] = 4 agree. Each quadratic subfield has degree 2 over ℚ, matching the index [G : H] = 4/2 = 2 of an order-2 subgroup. The cubic analogue, not drawn, is K = ℚ(∛2, ω) with Gal ≅ S<sub>3</sub>: complex conjugation is a transposition (it swaps ω ↔ ω<sup>2</sup> and fixes the real cube root), and a 3-cycle permutes the three cube roots of 2.</p>
+    </section>
+
+    <section class="lec">
+        <h2><span class="n">10.4</span>Capstone: a finite-group explorer</h2>
+        <p><strong>The project is due this week.</strong> The explorer you have been building since Lecture 1 should now run the pipeline below on every named group of order at most 32 that SymPy already knows, and your write-up should classify one small order (order 15, done in Lecture 7, is the model). SageMath remains optional and is never required.</p>
+        <p>The pipeline, in the order the course built it:</p>
+        <div class="eq">build G → list subgroups / element orders → cosets → conjugacy classes → Sylow counts n<sub>p</sub>
+        <small>Lagrange’s numerical constraint: every element order (and every subgroup order) divides |G|. Sylow’s: n<sub>p</sub> ≡ 1 (mod p) and n<sub>p</sub> | m.</small></div>
+        <p>The hands-on script is a working core of that pipeline for four groups: CyclicGroup(n) instantiated at n = 15, DihedralGroup(4) (order 8, symmetries of the square), SymmetricGroup(3), and AlternatingGroup(4). It prints |G|, the count n<sub>p</sub> for each prime p dividing |G|, whether the Sylow constraints hold, and whether every element order divides |G| (Lagrange’s corollary, checkable without listing all subgroups).</p>
+    </section>
+
+    <div class="worked">
+        <div class="lbl">Worked example — the four-group table, by hand, before the script</div>
+        <p style="font-size:.92rem; margin-bottom:10px;">Compute |G|, n<sub>p</sub>, and the Lagrange check for each of the four groups. The script must reproduce these numbers.</p>
+        <ol>
+            <li><strong>C<sub>15</sub> = CyclicGroup(15).</strong> |G| = 15 = 3 · 5. Cyclic ⇒ unique subgroup of each dividing order ⇒ n<sub>3</sub> = 1, n<sub>5</sub> = 1. Element orders divide 15 by Lagrange (in fact they are 1, 3, 5, 15). Constraints: 1 ≡ 1 (mod 3) and 1 | 5; 1 ≡ 1 (mod 5) and 1 | 3.</li>
+            <li><strong>D<sub>4</sub> = DihedralGroup(4).</strong> |G| = 8 = 2<sup>3</sup>, a 2-group, so n<sub>2</sub> = 1 (the group itself). Element orders in {1, 2, 4}, all divide 8.</li>
+            <li><strong>S<sub>3</sub>.</strong> |G| = 6 = 2 · 3. n<sub>2</sub> = 3, n<sub>3</sub> = 1, as in Lectures 6–7. 3 ≡ 1 (mod 2) and 3 | 3; 1 ≡ 1 (mod 3) and 1 | 2. Element orders {1, 2, 3} divide 6.</li>
+            <li><strong>A<sub>4</sub>.</strong> |G| = 12 = 2<sup>2</sup> · 3. n<sub>2</sub> = 1 (Klein four-group normal), n<sub>3</sub> = 4. 4 ≡ 1 (mod 3) and 4 | 4. Element orders {1, 2, 3} divide 12. (No element of order 6, and no subgroup of order 6 — Lagrange’s numerical constraint is necessary, not sufficient.)</li>
+            <li><strong>Numeric check of the table:</strong> the four orders 15, 8, 6, 12 and the n<sub>p</sub> values  (n<sub>3</sub>,n<sub>5</sub>)=(1,1),  n<sub>2</sub>=1,  (n<sub>2</sub>,n<sub>3</sub>)=(3,1),  (n<sub>2</sub>,n<sub>3</sub>)=(1,4)  are exactly what the script below prints.</li>
+        </ol>
+    </div>
+
+    <div class="hands">
+        <h3>Hands-on — explorer core: order, n<sub>p</sub>, Lagrange check</h3>
+        <p style="font-size:.9rem; color:var(--text2);">Run this and match the table in the worked example. To extend toward the project, add every named group of order ≤ 32 that <code>sympy.combinatorics.named_groups</code> provides, and print conjugacy-class sizes as well.</p>
+        <pre><span class="c"># pip install sympy numpy</span>
+from sympy.combinatorics.named_groups import (
+    CyclicGroup, DihedralGroup, SymmetricGroup, AlternatingGroup,
+)
+from sympy import factorint
+
+def n_p(G, p):
+    P = G.sylow_subgroup(p)
+    P_set = frozenset(P.generate())
+    gens = P.generators or [P.identity]
+    n_norm = sum(
+        1 for g in G.generate()
+        if all((g * h * ~g) in P_set for h in gens)
+    )
+    return int(G.order()) // n_norm
+
+def lagrange_ok(G):
+    n = int(G.order())
+    return all(n % int(g.order()) == 0 for g in G.generate())
+
+def sylow_ok(G, p, npv):
+    n = int(G.order())
+    k = factorint(n)[p]
+    m = n // (p ** k)
+    return (npv % p == 1) and (m % npv == 0)
+
+groups = [
+    ("C15", CyclicGroup(15)),          <span class="c"># CyclicGroup(n) with n = 15</span>
+    ("D4",  DihedralGroup(4)),
+    ("S3",  SymmetricGroup(3)),
+    ("A4",  AlternatingGroup(4)),
+]
+
+print(f"{'G':6} {'|G|':&gt;4}  {'n_p':&lt;20} {'Sylow':&lt;8} {'Lagrange'}")
+for name, G in groups:
+    n = int(G.order())
+    fac = factorint(n)
+    parts, flags = [], True
+    for p in sorted(fac):
+        npv = n_p(G, p)
+        parts.append(f"n_{p}={npv}")
+        flags = flags and sylow_ok(G, p, npv)
+    print(f"{name:6} {n:4}  {' '.join(parts):&lt;20} {str(flags):&lt;8} {lagrange_ok(G)}")
+
+<span class="c"># G      |G|  n_p                 Sylow    Lagrange</span>
+<span class="c"># C15     15  n_3=1 n_5=1         True     True</span>
+<span class="c"># D4       8  n_2=1               True     True</span>
+<span class="c"># S3       6  n_2=3 n_3=1         True     True</span>
+<span class="c"># A4      12  n_2=1 n_3=4         True     True</span></pre>
+        <p style="font-size:.88rem; color:var(--text2);">All four rows should read True / True. The Lagrange column is the corollary “element orders divide |G|”; it does not claim that a subgroup of every dividing order exists (A<sub>4</sub> remains the counterexample). For the project write-up, attach this table, extend it to |G| ≤ 32, and include one classification (order 15 or 21) in prose.</p>
+    </div>
+
+    <div class="ext">
+        <h3>Where this is heading</h3>
+        <p>A full Galois course proves the correspondence, treats solvability by radicals (a polynomial is solvable by radicals iff its Galois group is a solvable group — which is why A<sub>5</sub> simple of order 60 blocks the quintic), and computes Gal(F<sub>p<sup>n</sup></sub>/F<sub>p</sub>) ≅ ℤ/nℤ generated by Frobenius. Algebraic number theory takes rings of integers in these fields as the next object. None of that is required here. What <em>is</em> required: the slogans, the ℚ(√2, √3) lattice, the explorer table, and a submitted project. The comprehensive final exam is 25 questions, weighted toward Lagrange, the first isomorphism theorem, Sylow, and fields.</p>
+    </div>
+
+    <div class="quiz">
+        <h2>Lecture 10 Quiz</h2>
+        <p class="section-sub">5 questions · click “Show answer” to check yourself.</p>
+
+        <div class="q">
+            <div class="qn"><span>Q1.</span> If K/F is finite Galois, then |Gal(K/F)| equals</div>
+            <div class="opt"><b>A.</b> |F|</div>
+            <div class="opt"><b>B.</b> [K : F]</div>
+            <div class="opt"><b>C.</b> [K : F]! </div>
+            <div class="opt"><b>D.</b> 1 always</div>
+            <details><summary>Show answer</summary><p><span class="ans">B.</span> That equality is the numerical content of “finite Galois.” It fails without the Galois hypothesis: Aut(ℚ(∛2)/ℚ) has order 1, while the degree is 3. C would be |S<sub>n</sub>| if the degree were n, which is an upper bound in some settings, not the actual order.</p></details>
+        </div>
+
+        <div class="q">
+            <div class="qn"><span>Q2.</span> The Galois correspondence is</div>
+            <div class="opt"><b>A.</b> an order-preserving bijection from subgroups to intermediate fields</div>
+            <div class="opt"><b>B.</b> a map defined only when Gal is cyclic</div>
+            <div class="opt"><b>C.</b> a bijection from elements of K to elements of F</div>
+            <div class="opt"><b>D.</b> an order-reversing bijection between subgroups of Gal(K/F) and intermediate fields</div>
+            <details><summary>Show answer</summary><p><span class="ans">D.</span> Larger subgroup, smaller fixed field. A has the order backwards. B is false (it holds for any finite Galois extension, including the Klein group of ℚ(√2, √3)). C confuses the correspondence with a field isomorphism.</p></details>
+        </div>
+
+        <div class="q">
+            <div class="qn"><span>Q3.</span> In Gal(ℚ(√2, √3)/ℚ), the automorphism τ that sends √3 ↦ −√3 and fixes √2 has fixed field</div>
+            <div class="opt"><b>A.</b> ℚ(√2)</div>
+            <div class="opt"><b>B.</b> ℚ(√3)</div>
+            <div class="opt"><b>C.</b> ℚ(√6)</div>
+            <div class="opt"><b>D.</b> ℚ(√2, √3)</div>
+            <details><summary>Show answer</summary><p><span class="ans">A.</span> τ fixes √2 and flips √3, so it fixes ℚ(√2) and nothing larger inside K (it does not fix √3 or √6). B is the fixed field of σ; C of στ; D is the fixed field of {id}.</p></details>
+        </div>
+
+        <div class="q">
+            <div class="qn"><span>Q4.</span> For A<sub>4</sub>, the explorer should report</div>
+            <div class="opt"><b>A.</b> n<sub>2</sub> = 3, n<sub>3</sub> = 1</div>
+            <div class="opt"><b>B.</b> n<sub>2</sub> = 1, n<sub>3</sub> = 1, hence A<sub>4</sub> cyclic</div>
+            <div class="opt"><b>C.</b> n<sub>2</sub> = 1, n<sub>3</sub> = 4, with both Sylow and Lagrange checks True</div>
+            <div class="opt"><b>D.</b> Lagrange False, because A<sub>4</sub> has no subgroup of order 6</div>
+            <details><summary>Show answer</summary><p><span class="ans">C.</span> Those are the counts from Lectures 7 and 10. The Lagrange <em>corollary we check</em> is that element orders divide 12, which they do (1, 2, 3). Failure of the converse of Lagrange (no subgroup of order 6) does not make that check False. A is S<sub>3</sub>’s counts. B is false.</p></details>
+        </div>
+
+        <div class="q">
+            <div class="qn"><span>Q5.</span> Aut(ℚ(∛2)/ℚ) has order 1, while [ℚ(∛2) : ℚ] = 3. This happens because</div>
+            <div class="opt"><b>A.</b> 3 is not prime</div>
+            <div class="opt"><b>B.</b> ℚ(∛2) is a field</div>
+            <div class="opt"><b>C.</b> cube roots do not exist</div>
+            <div class="opt"><b>D.</b> the extension is not Galois: the other two roots of x<sup>3</sup> − 2 do not lie in ℚ(∛2)</div>
+            <details><summary>Show answer</summary><p><span class="ans">D.</span> An automorphism is determined by where it sends ∛2, and the only root of x<sup>3</sup> − 2 in the real field ℚ(∛2) is ∛2 itself. The splitting field ℚ(∛2, ω) is Galois of degree 6, with Gal ≅ S<sub>3</sub>. A, B, C are irrelevant or false.</p></details>
+        </div>
+    </div>
+
+    <div class="recap">
+        <h2>What you learned</h2>
+        <ul>
+            <li>A <b>splitting field</b> is generated by the roots of f; <b>separable</b> means distinct roots (gcd(f, f′) = 1).</li>
+            <li>Gal(K/F) = Aut(K/F). If K/F is finite Galois, <b>|Gal| = [K : F]</b>.</li>
+            <li>The <b>correspondence</b> is an order-reversing bijection: subgroups of Gal ↔ intermediate fields.</li>
+            <li>Fully worked: ℚ(√2, √3) has Gal ≅ ℤ/2 × ℤ/2 and quadratic subfields ℚ(√2), ℚ(√3), ℚ(√6).</li>
+            <li>The <b>explorer</b> prints |G|, n<sub>p</sub>, and Lagrange/Sylow checks for C<sub>15</sub>, D<sub>4</sub>, S<sub>3</sub>, A<sub>4</sub>. Project due; final exam next.</li>
+        </ul>
+        <p class="next-up">Next up — the comprehensive final exam: 25 questions spanning all ten weeks, weighted toward Lagrange, the first isomorphism theorem, Sylow, and fields. Submit in-browser to score yourself.</p>
+    </div>
+
+    <div class="lec-nav">
+        <a href="l09-fields-polynomials.html"><div class="dir">← Week 9</div><div class="ttl">Domains, Fields, Finite Fields</div></a>
+        <a class="next" href="../exam/final-exam.html"><div class="dir">Next →</div><div class="ttl">Final Exam</div></a>
+    </div>
+
+</div>
+
+<footer>
+    <p><a href="../index.html">← C5 Abstract Algebra</a> · <a href="../../index.html">Mathematics</a> · <a href="../../../index.html">Academy</a></p>
+</footer>
+
+<script>
+    const bar = document.getElementById('progress');
+    window.addEventListener('scroll', () => {
+        const h = document.documentElement;
+        const scrolled = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+        bar.style.width = scrolled + '%';
+    });
+</script>
+
+</body>
+</html>
