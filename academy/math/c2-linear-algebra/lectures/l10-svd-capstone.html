@@ -230,15 +230,20 @@ def svd_ata(A, eig_tol=1e-14):
         u = A @ V[:, i] / sig[i]
         cols.append(u)
         U[:, i] = u
+    <span class="c"># Complete to an orthonormal basis of R^m. Check the count BEFORE
+    # appending, and reorthogonalise twice: at m = 240 the leftover from an
+    # already-full basis is ~1e-13, which sails past eig_tol and appends
+    # phantom columns. The 3x2 toy never reached this branch.</span>
     for e in np.eye(m):
-        v = e.copy()
-        for q in cols:
-            v = v - (q @ v) * q
-        nrm = np.linalg.norm(v)
-        if nrm &gt; eig_tol:
-            cols.append(v / nrm)
-        if len(cols) == m:
+        if len(cols) &gt;= m:
             break
+        v = e.copy()
+        for _ in range(2):
+            for q in cols:
+                v = v - (q @ v) * q
+        nrm = np.linalg.norm(v)
+        if nrm &gt; 1e-8:
+            cols.append(v / nrm)
     U = np.column_stack(cols)
     Sigma = np.zeros((m, n))
     np.fill_diagonal(Sigma, sig)
@@ -258,6 +263,21 @@ M = np.sin(x[:, None]) @ np.cos(y[None, :]) + 0.4 * np.outer(x, y) / 9 \
 U, s, Vt = np.linalg.svd(M, full_matrices=False)
 print("rank:", np.sum(s &gt; 1e-10), " top 5 sigma:", np.round(s[:5], 3))
 <span class="c"># rank 240; top 5 ~ 110.954, 17.549, 0.610, 0.603, 0.595</span>
+
+<span class="c"># Hold the from-scratch SVD to the SAME matrix, not only the 3x2 toy --
+# otherwise the "custom method" is np.linalg.svd wearing a hat.</span>
+Uf, sf, Vf, Sf = svd_ata(M)
+print("sigma agree (top 20):", f"{np.max(np.abs(sf[:20] - s[:20])):.3e}")
+print("recon  (from scratch):", f"{np.linalg.norm(Uf @ Sf @ Vf.T - M) / np.linalg.norm(M):.3e}")
+print("U orth (from scratch):", f"{np.linalg.norm(Uf.T @ Uf - np.eye(M.shape[0])):.3e}")
+for kk in (1, 5, 20):
+    a_ = np.linalg.norm(M - (Uf[:, :kk] * sf[:kk]) @ Vf[:, :kk].T)
+    b_ = np.linalg.norm(M - (U[:, :kk] * s[:kk]) @ Vt[:kk])
+    print(f"   k={kk:2}: scratch {a_:.6f}  library {b_:.6f}  diff {abs(a_ - b_):.2e}")
+<span class="c"># sigma agree 1.322e-13 and recon 8.725e-16, but U orth only 1.376e-06 --
+# ten orders worse than Householder. That gap IS the lesson: eigen(A^T A)
+# squares the conditioning, so the singular VALUES survive and the singular
+# VECTORS are where the accuracy went. Not a production SVD.</span>
 
 ks, rels, keeps = [], [], []
 vmin, vmax = M.min(), M.max()
