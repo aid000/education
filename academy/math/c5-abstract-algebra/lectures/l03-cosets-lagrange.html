@@ -207,9 +207,9 @@
 
     <section class="lec">
         <h2><span class="n">3.4</span>The converse is false: A<sub>4</sub> has no subgroup of order 6</h2>
-        <p>A<sub>4</sub> is the group of even permutations of four letters, equivalently the rotational symmetries of a regular tetrahedron. |A<sub>4</sub>| = 4!/2 = 12. Its 12 elements are: the identity; eight 3-cycles (order 3); and three double transpositions (1 2)(3 4), (1 3)(2 4), (1 4)(2 3) (order 2). There is no element of order 6 (a 6-cycle would not be even and would move 6 letters; a product of disjoint cycles of lengths adding to 4 cannot have lcm 6).</p>
-        <p><strong>Sketch that no subgroup of order 6 exists.</strong> Suppose H ≤ A<sub>4</sub> with |H| = 6. Then [A<sub>4</sub> : H] = 2. A subgroup of index 2 has only two left cosets, namely H and its complement G \ H; those are also the only two right cosets, so left = right and H is normal (week 5 language). For any g ∈ A<sub>4</sub> the square g<sup>2</sup> lies in H: the quotient of order 2 forces every square to be trivial there, i.e. to land in H.</p>
-        <p>Every 3-cycle σ satisfies σ<sup>3</sup> = e, so σ<sup>2</sup> = σ<sup>−1</sup>, which is also a 3-cycle. Thus every 3-cycle would lie in H. But there are eight 3-cycles and |H| = 6, which cannot contain eight distinct elements. Contradiction.</p>
+        <p>A<sub>4</sub> is the group of even permutations of four letters, equivalently the rotational symmetries of a regular tetrahedron. |A<sub>4</sub>| = 4!/2 = 12. Its 12 elements are: the identity; eight 3-cycles (order 3); and three double transpositions (1 2)(3 4), (1 3)(2 4), (1 4)(2 3) (order 2). There is no element of order 6: a product of disjoint cycle lengths in S<sub>4</sub> uses at most four letters, and no such lcm equals 6 (a disjoint 2-cycle and 3-cycle would need five letters).</p>
+        <p><strong>Sketch that no subgroup of order 6 exists.</strong> Suppose H ≤ A<sub>4</sub> with |H| = 6. Then [A<sub>4</sub> : H] = 2. A subgroup of index 2 has only two left cosets, namely H and its complement G \ H; those are also the only two right cosets, so left = right and H is normal (week 5 language). The quotient A<sub>4</sub>/H then has order 2. For any 3-cycle σ, the image of σ in that quotient has order dividing both 2 (the order of the quotient) and 3 (the order of σ), hence is trivial. So every 3-cycle lies in H. Equivalently: every square lands in H, and σ<sup>2</sup> = σ<sup>−1</sup> is again a 3-cycle.</p>
+        <p>There are eight 3-cycles and |H| = 6, which cannot contain eight distinct elements. Contradiction. (The count of eight 3-cycles is the obstruction; the index-2 quotient is what forces all eight of them into H, rather than merely noting that eight is larger than six.)</p>
         <p>So 6 divides 12, yet A<sub>4</sub> has no subgroup of order 6. The converse of Lagrange is false. (A<sub>4</sub> does have subgroups of orders 1, 2, 3, 4, and 12 — every divisor except 6.)</p>
     </section>
 
@@ -225,28 +225,33 @@
     </div>
 
     <div class="hands">
-        <h3>🛠️ Hands-On: left cosets of ⟨(1 2 3)⟩ in S<sub>3</sub></h3>
-        <p style="font-size:.9rem; color:var(--text2);">SymPy’s <code>coset_transversal</code> returns one representative per left coset. Listing <code>t H</code> for each representative recovers the partition. (SymPy multiplies left-to-right; for this index-2 subgroup the two cosets as <em>sets</em> are still {even} and {odd}.)</p>
+        <h3>🛠️ Hands-On: left vs right cosets of a non-normal subgroup</h3>
+        <p style="font-size:.9rem; color:var(--text2);">SymPy’s <code>coset_transversal</code> returns <em>right</em> coset representatives in its multiplication convention. Because <code>p*q</code> applies p then q, the products <code>h*t</code> recover the <em>mathematical left</em> cosets. The index-2 subgroup A<sub>3</sub> is normal, so left and right cosets coincide as sets and hide the distinction. Use the non-normal H = ⟨(1 2)⟩ of degree 3, and print array forms so the identity is not displayed as a fake transposition <code>(2)</code>.</p>
         <pre><span class="c"># s3_cosets.py — Lecture 3</span>
 from sympy.combinatorics import SymmetricGroup, Permutation
 
 S3 = SymmetricGroup(3)
-H = S3.subgroup([Permutation(0, 1, 2)])     <span class="c"># &lt;(1 2 3)&gt;</span>
-print("H order =", H.order())                 <span class="c"># 3</span>
-print("H elements:")
+H = S3.subgroup([Permutation(0, 1, size=3)])  <span class="c"># math H = &lt;(1 2)&gt;, not normal</span>
+print("H order =", H.order())                 <span class="c"># 2</span>
+print("H elements (array_form):")
 for h in H.generate():
-    print(" ", h)
+    print(" ", h.array_form, h.cyclic_form or "e")
 
 T = S3.coset_transversal(H)
-print("transversal:", T)                      <span class="c"># [identity, (1 2)]</span>
-print("index =", len(T))                      <span class="c"># 2</span>
+print("API transversal (right-coset reps):", [t.array_form for t in T])
+print("index =", len(T))                      <span class="c"># 3</span>
 print("Lagrange check:", S3.order() == len(T) * H.order())  <span class="c"># True</span>
 
-print("left cosets:")
-for t in T:
-    coset = sorted((t * h for h in H.generate()), key=lambda p: p.array_form)
-    print(" ", t, "H =", [str(p) for p in coset])</pre>
-        <p style="font-size:.88rem; color:var(--text2);">Expected: H has 3 elements, transversal of length 2, Lagrange check <code>True</code>, and the two cosets are the 3-cycles-plus-identity and the three transpositions. That is the picture in the figure, computed rather than drawn.</p>
+a = Permutation(0, 2, size=3)                  <span class="c"># math a = (1 3)</span>
+print("math aH via h*t with t=a:")
+print(" ", sorted(((h * a).cyclic_form or "e") for h in H.generate()))
+<span class="c"># ['(0 2)', '(0 1 2)']  = math {(1 3), (1 2 3)}</span>
+print("math Ha via t*h with t=a:")
+print(" ", sorted(((a * h).cyclic_form or "e") for h in H.generate()))
+<span class="c"># ['(0 2)', '(0 2 1)']  = math {(1 3), (1 3 2)}</span>
+print("aH == Ha as sets?",
+      {h * a for h in H.generate()} == {a * h for h in H.generate()})  <span class="c"># False</span></pre>
+        <p style="font-size:.88rem; color:var(--text2);">Expected: H has order 2, index 3, Lagrange check <code>True</code>, and the two printed cosets of a = (1 3) are different sets — matching Lecture 1’s products (1 3)(1 2) = (1 2 3) and (1 2)(1 3) = (1 3 2). The identity prints as cyclic form <code>e</code>, not as <code>(2)</code>.</p>
     </div>
 
     <div class="ext">
@@ -264,16 +269,16 @@ for t in T:
             <div class="opt"><b>B.</b> H is normal in G</div>
             <div class="opt"><b>C.</b> G has a subgroup of every order dividing |G|</div>
             <div class="opt"><b>D.</b> |H| divides |G|, and |G| = [G : H] |H|</div>
-            <details><summary>Show answer</summary><p><span class="ans">D.</span> That is the theorem. A is false in general (S<sub>3</sub>); B is a stronger condition studied in week 5; C is the converse, which is false (A<sub>4</sub>).</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">D.</span> That is the theorem. A is false in general (S<sub>3</sub>); B is an additional property (normality), studied in week 5, not a strengthened form of Lagrange; C is the converse, which is false (A<sub>4</sub>).</p></details>
         </div>
 
         <div class="q">
-            <div class="qn"><span>Q2.</span> Every group of prime order is</div>
+            <div class="qn"><span>Q2.</span> For every prime p, which description of a group of order p is always valid?</div>
             <div class="opt"><b>A.</b> isomorphic to S<sub>p</sub></div>
             <div class="opt"><b>B.</b> cyclic (hence isomorphic to ℤ/pℤ)</div>
             <div class="opt"><b>C.</b> nonabelian</div>
             <div class="opt"><b>D.</b> of order p!</div>
-            <details><summary>Show answer</summary><p><span class="ans">B.</span> Any non-identity element generates a subgroup whose order divides p and exceeds 1, hence equals p. A confuses S<sub>p</sub> (order p!) with ℤ/pℤ; C is the opposite of the truth; D is |S<sub>p</sub>|.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">B.</span> Any non-identity element generates a subgroup whose order divides p and exceeds 1, hence equals p. For p = 2 one has S<sub>2</sub> ≅ C<sub>2</sub> and 2! = 2, so A and D happen to hold numerically in that one case; they fail for every odd prime. C is the opposite of the truth.</p></details>
         </div>
 
         <div class="q">
@@ -282,7 +287,7 @@ for t in T:
             <div class="opt"><b>B.</b> A<sub>4</sub> must have a subgroup of order 6, by Lagrange</div>
             <div class="opt"><b>C.</b> A<sub>4</sub> is cyclic of order 12</div>
             <div class="opt"><b>D.</b> A<sub>4</sub> has an element of order 6</div>
-            <details><summary>Show answer</summary><p><span class="ans">A.</span> Eight 3-cycles cannot fit in a subgroup of order 6, and there is no element of order 6 either. B is the converse, which Lagrange does not give; C is false (A<sub>4</sub> is nonabelian); D is false by the cycle-type census.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">A.</span> An index-2 subgroup would be the kernel of A<sub>4</sub> → C<sub>2</sub>, so the image of every 3-cycle would be trivial (order dividing both 2 and 3), forcing all eight 3-cycles into a set of size 6. There is also no element of order 6. B is the converse, which Lagrange does not give; C is false (A<sub>4</sub> is nonabelian); D is false by the cycle-type census.</p></details>
         </div>
 
         <div class="q">
@@ -300,7 +305,7 @@ for t in T:
             <div class="opt"><b>B.</b> true for S<sub>n</sub> but not for A<sub>n</sub></div>
             <div class="opt"><b>C.</b> false only for infinite groups</div>
             <div class="opt"><b>D.</b> false; A<sub>4</sub> is a finite counterexample (order 12, no subgroup of order 6)</div>
-            <details><summary>Show answer</summary><p><span class="ans">D.</span> The statement is true for cyclic groups and for finite abelian groups, but A<sub>4</sub> kills it in general. A is what the converse claims; B is unsupported (S<sub>4</sub> happens to have subgroups of every dividing order, which proves nothing about the general claim); C is wrong because the counterexample is finite.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">D.</span> The statement is true for cyclic groups and for finite abelian groups, but A<sub>4</sub> kills it in general. A is what the converse claims. B fails already for S<sub>5</sub>: 15 divides 120 = |S<sub>5</sub>|, yet S<sub>5</sub> has no subgroup of order 15 — any group of order 15 is cyclic (Lecture 7), and S<sub>5</sub> has no element of order 15 because a disjoint 3-cycle and 5-cycle would need 8 letters. C is wrong because the counterexample is finite.</p></details>
         </div>
     </div>
 
@@ -382,6 +387,12 @@ for t in T:
         t.textContent = msg; t.classList.add('show');
         setTimeout(() => t.classList.remove('show'), 3500);
     }
+    function safeStorageGet(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeStorageSet(key, val) {
+        try { localStorage.setItem(key, val); return true; } catch (e) { return false; }
+    }
     function copyText(text, item, msg) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(() => flash(item, msg)).catch(() => flash(item, 'Copy failed — select & copy manually.'));
@@ -390,7 +401,7 @@ for t in T:
     function askChatGPT(btn) {
         const item = btn.closest('.disc-item');
         const full = buildPrompt(item);
-        copyText(full, item, 'Copied! Paste with ⌘V if ChatGPT opens empty.');
+        copyText(full, item, 'Full prompt copied. ChatGPT opens a truncated preview — paste with ⌘V for the complete text. This sends your prompt/answer to chatgpt.com, not to the course.');
         window.open('https://chatgpt.com/?q=' + encodeURIComponent(full.slice(0, 1500)), '_blank', 'noopener');
     }
     function copyForAI(btn) {
@@ -406,11 +417,14 @@ for t in T:
     document.querySelectorAll('.disc-item textarea').forEach(t => {
         const key = 'academy:' + (t.closest('.disc-item').dataset.disc) + ':' + t.id;
         const note = t.closest('.disc-item').querySelector('.saved-note');
-        const saved = localStorage.getItem(key);
+        const saved = safeStorageGet(key);
         if (saved) { t.value = saved; if (note) note.textContent = 'Restored your saved answer'; }
         t.addEventListener('input', () => {
-            localStorage.setItem(key, t.value);
-            if (note) note.textContent = t.value ? 'Saved in this browser ✓' : 'Not saved yet';
+            const ok = safeStorageSet(key, t.value);
+            if (note) {
+                if (!ok) note.textContent = 'Storage blocked — answer stays in this tab only';
+                else note.textContent = t.value ? 'Saved in this browser (this device only) ✓' : 'Not saved yet';
+            }
         });
     });
 </script>

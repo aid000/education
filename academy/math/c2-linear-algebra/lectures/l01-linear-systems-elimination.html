@@ -122,7 +122,7 @@
         <ul>
             <li><strong>Row picture</strong> &mdash; each equation is a line (or plane). Solutions are intersections.</li>
             <li><strong>Column picture</strong> &mdash; A<strong>x</strong> = <strong>b</strong> asks: which <em>combination</em> of A's columns produces <strong>b</strong>?</li>
-            <li><strong>Matrix picture</strong> &mdash; A is a <em>function</em> taking <strong>x</strong> to A<strong>x</strong>; we are inverting it.</li>
+            <li><strong>Matrix picture</strong> &mdash; A is a <em>function</em> taking <strong>x</strong> to A<strong>x</strong>. Solving A<strong>x</strong> = <strong>b</strong> means finding preimages, not inverting a map: there may be none, one, or infinitely many. Invertibility is the special square full-rank case.</li>
         </ul>
         <div class="eq">A<strong>x</strong> = <strong>b</strong> &nbsp;&#10233;&nbsp; x&#8321;<strong>a</strong>&#8321; + x&#8322;<strong>a</strong>&#8322; + &hellip; + x<sub>n</sub><strong>a</strong><sub>n</sub> = <strong>b</strong><small>The column picture. It is the one that makes span, independence and rank obvious later &mdash; learn to prefer it.</small></div>
         <div class="box analogy"><span class="lbl">Analogy</span>The row picture asks &ldquo;where do these constraints meet?&rdquo; The column picture asks &ldquo;what can I <em>build</em> from these ingredients?&rdquo; Same arithmetic, different question &mdash; and almost every theorem in this course is easier from the second viewpoint.</div>
@@ -130,9 +130,9 @@
     <section class="lec">
         <h2><span class="n">1.2</span>Gaussian Elimination</h2>
         <p>Three <strong>row operations</strong> change the equations without changing the solution set: swap two rows, scale a row by a nonzero constant, add a multiple of one row to another. Applied systematically they drive the matrix to <strong>row-echelon form</strong> &mdash; a staircase of leading entries called <strong>pivots</strong>.</p>
-        <p>Columns with a pivot correspond to <strong>pivot variables</strong>; columns without one give <strong>free variables</strong>, which you may set arbitrarily. Counting them answers the existence-and-uniqueness question immediately:</p>
-        <div class="eq">free variables = n &minus; (number of pivots)<small>No free variables and consistent &#10233; one solution. Free variables and consistent &#10233; infinitely many. A pivot in the augmented column alone &#10233; <b>no</b> solution.</small></div>
-        <div class="box warn"><span class="lbl">Common mistake</span>A row of zeros is <em>not</em> automatically a contradiction. <code>0 0 0 | 0</code> is a harmless redundant equation (it signals a free variable); <code>0 0 0 | 5</code> says 0 = 5 and kills the system. Reading the augmented column is the whole difference between &ldquo;infinitely many&rdquo; and &ldquo;none&rdquo;.</div>
+        <p>Count pivots in the <strong>coefficient</strong> matrix, not the augmented column. Columns with a coefficient pivot are <strong>pivot variables</strong>; the others are <strong>free variables</strong>, which you may set arbitrarily once the system is known to be consistent:</p>
+        <div class="eq">free variables = n &minus; rank(A) &nbsp;&nbsp;(when A<strong>x</strong> = <strong>b</strong> is consistent)<small>No free variables and consistent &#10233; one solution. Free variables and consistent &#10233; infinitely many. A pivot in the augmented column that is not a coefficient pivot &#10233; <b>no</b> solution.</small></div>
+        <div class="box warn"><span class="lbl">Common mistake</span>A redundant zero row does <em>not</em> imply a free variable. The augmented pair <code>[1 | 2]</code>, <code>[0 | 0]</code> is consistent with a unique solution: one unknown, rank 1, no free variable. <code>0 0 0 | 0</code> is a harmless redundant equation; <code>0 0 0 | 5</code> says 0 = 5 and kills the system. Free variables equal the number of unknowns minus the rank of the coefficient matrix, <em>assuming consistency</em>.</div>
         <div class="worked">
             <div class="lbl">&#10022; Worked Example &mdash; a system with a free variable</div>
             <p style="font-size:.92rem;margin-bottom:10px;">Solve x + 2y + 3z = 6, &nbsp;2x + 4y + 8z = 16, &nbsp;x + 2y + 4z = 8.</p>
@@ -147,12 +147,12 @@
     </section>
     <section class="lec">
         <h2><span class="n">1.3</span>LU Factorisation</h2>
-        <p>Elimination without row swaps factors A into a <strong>lower</strong> triangular L (recording the multipliers you used) times an <strong>upper</strong> triangular U (the echelon form):</p>
-        <div class="eq">A = LU &nbsp;&nbsp;(or PA = LU with row swaps)<small>L stores <em>what you did</em>; U stores <em>what you got</em>. Nothing is thrown away.</small></div>
-        <p>The point is reuse. Elimination costs about n&sup3;&#8260;3 operations, but once you have L and U, each new right-hand side costs only ~n&sup2; by solving L<strong>y</strong> = <strong>b</strong> then U<strong>x</strong> = <strong>y</strong>. Solving twenty systems with the same A is therefore barely more expensive than solving one.</p>
+        <p>Elimination without row swaps factors A = LU when every pivot is nonzero, so no interchange is needed. The nonsingular matrix [[0,1],[1,0]] already forces a swap. With partial pivoting the usual textbook identity is PA = LU; SciPy's <code>lu</code> returns P, L, U satisfying <strong>A = P L U</strong> (equivalently P<sup>T</sup>A = LU). Different texts name the permutation matrix the other way around &mdash; always check the reconstruction identity, never a lucky example.</p>
+        <div class="eq">A = LU &nbsp;&nbsp;(no swaps) &nbsp;&nbsp;or&nbsp;&nbsp; A = P L U &nbsp;&nbsp;(SciPy) &nbsp;&nbsp;or&nbsp;&nbsp; PA = LU &nbsp;&nbsp;(many texts)<small>L stores <em>what you did</em>; U stores <em>what you got</em>. For a pivoted triangular solve, apply the same row permutation to the right-hand side.</small></div>
+        <p>The point is reuse. Elimination costs about n&sup3;&#8260;3 <em>multiply-add pairs</em> (conventional flop count &asymp; 2n&sup3;&#8260;3). Once you have L and U for a <strong>nonsingular square</strong> A, each new right-hand side costs only ~n&sup2; by two triangular solves. One O(n&sup3;) factorisation plus k O(n&sup2;) solves beats k separate factorisations when k &ll; n; it is not &ldquo;barely more expensive&rdquo; for arbitrary k, and the triangular solves themselves require those nonsingular factors.</p>
         <div class="hands">
             <h3>&#128295; Hands-on &mdash; elimination and LU</h3>
-            <pre><span class="c"># pip install numpy sympy scipy</span>
+            <pre><span class="c"># pip install numpy sympy scipy matplotlib</span>
 import numpy as np
 from sympy import Matrix
 
@@ -164,12 +164,23 @@ print(A.gauss_jordan_solve(b))  <span class="c"># parametric solution with one f
 from scipy.linalg import lu, lu_factor, lu_solve
 M = np.array([[2.,1,1],[4,-6,0],[-2,7,2]])
 P, Lo, Up = lu(M)
-print(np.allclose(P @ Lo @ Up, M))      <span class="c"># True   -- PA = LU</span>
+print(np.allclose(P @ Lo @ Up, M))      <span class="c"># True   -- SciPy convention A = P L U</span>
+print(np.allclose(P.T @ M, Lo @ Up))    <span class="c"># True   -- equivalently P^T A = L U</span>
+<span class="c"># This P happens to be a self-inverse transposition, so PA=LU looks true too -- do not trust it.</span>
 
-lu_piv = lu_factor(M)                   <span class="c"># factor ONCE</span>
-for rhs in ([5.,-2,9], [1.,0,0], [0.,1,0]):
-    print(lu_solve(lu_piv, rhs))        <span class="c"># reuse for each new b, ~n^2 each</span></pre>
-            <details class="install"><summary>Week-1 setup</summary><p>One command for the whole course:</p><pre>pip install numpy sympy scipy matplotlib</pre><p>Check: <code>python -c "import numpy, sympy, scipy; print('ok')"</code>.</p></details>
+<span class="c"># A non-self-inverse permutation distinguishes the two conventions:</span>
+M2 = np.array([[0., 0, 1],[3, 0, 0],[0, 2, 0]])
+P2, L2, U2 = lu(M2)
+print(P2)                               <span class="c"># [[0,0,1],[1,0,0],[0,1,0]]  a 3-cycle, not P=P^{-1}</span>
+print(np.allclose(P2 @ L2 @ U2, M2))    <span class="c"># True   A = P L U</span>
+print(np.allclose(P2.T @ M2, L2 @ U2))  <span class="c"># True   P^T A = L U</span>
+print(np.allclose(P2 @ M2, L2 @ U2))    <span class="c"># False  PA = LU is the other convention</span>
+
+lu_piv = lu_factor(M2)                  <span class="c"># factor ONCE; lu_solve applies the permutation to b</span>
+for rhs in ([1.,0,0], [0.,1,0], [0.,0,1], [1.,2,3]):
+    x = lu_solve(lu_piv, rhs)
+    print(np.allclose(M2 @ x, rhs))     <span class="c"># True True True True</span></pre>
+            <details class="install"><summary>Week-1 setup</summary><p>One command for the whole course:</p><pre>pip install numpy sympy scipy matplotlib</pre><p>Check: <code>python -c "import numpy, sympy, scipy, matplotlib; print('ok')"</code>.</p></details>
         </div>
     </section>
 
@@ -198,7 +209,7 @@ for rhs in ([5.,-2,9], [1.,0,0], [0.,1,0]):
             <div class="opt"><b>B.</b> there is a free variable</div>
             <div class="opt"><b>C.</b> the equation is redundant</div>
             <div class="opt"><b>D.</b> the matrix is singular but solvable</div>
-            <details><summary>Show answer</summary><p><span class="ans">A.</span> It asserts 0 = 7. A row of zeros with a <em>zero</em> augmented entry would instead be redundant and signal a free variable &mdash; the distinction is the whole point.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">A.</span> It asserts 0 = 7, so the system is inconsistent. A row of zeros with a <em>zero</em> augmented entry is merely redundant &mdash; it does <em>not</em> by itself create a free variable. Free variables = n &minus; rank of the coefficient matrix, and only when the system is consistent. The 1&times;1 pair <code>[1 | 2]</code>, <code>[0 | 0]</code> is consistent with a unique solution.</p></details>
         </div>
         <div class="q">
             <div class="qn"><span>Q4.</span> In the column picture, A<strong>x</strong> = <strong>b</strong> asks whether&hellip;</div>
@@ -214,7 +225,7 @@ for rhs in ([5.,-2,9], [1.,0,0], [0.,1,0]):
             <div class="opt"><b>B.</b> each new right-hand side is much cheaper to solve</div>
             <div class="opt"><b>C.</b> it guarantees A is invertible</div>
             <div class="opt"><b>D.</b> it reduces round-off to zero</div>
-            <details><summary>Show answer</summary><p><span class="ans">B.</span> Factor once at ~n&sup3;/3, then every extra <strong>b</strong> costs only ~n&sup2; via two triangular solves. It says nothing about symmetry or invertibility, and does not eliminate round-off.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">B.</span> Factor once at ~n&sup3;/3 multiply-add pairs (about 2n&sup3;/3 flops), then every extra <strong>b</strong> costs only ~n&sup2; via two triangular solves, which is cheaper than k factorisations when k &ll; n. It says nothing about symmetry, requires a nonsingular square A for arbitrary right-hand sides, and does not eliminate round-off.</p></details>
         </div>
     </div>
 
@@ -223,9 +234,9 @@ for rhs in ([5.,-2,9], [1.,0,0], [0.,1,0]):
         <ul>
             <li>Row, <b>column</b> and matrix readings of A<b>x</b> = <b>b</b> &mdash; prefer the column picture.</li>
             <li><b>Gaussian elimination</b> and row-echelon form; pivot vs free variables.</li>
-            <li>Free variables = n &minus; pivots; a pivot in the augmented column alone means <b>no</b> solution.</li>
-            <li><code>0 0 0 | 0</code> is redundant; <code>0 0 0 | 5</code> is a contradiction.</li>
-            <li><b>A = LU</b> records the elimination so extra right-hand sides cost ~n&sup2; instead of ~n&sup3;.</li>
+            <li>Free variables = n &minus; rank(A) when the system is consistent; a redundant zero row is <em>not</em> a free variable.</li>
+            <li><code>0 0 0 | 0</code> is redundant; <code>0 0 0 | 5</code> is a contradiction. Count pivots in the coefficient matrix.</li>
+            <li><b>A = LU</b> (or A = PLU in SciPy) records the elimination so extra right-hand sides of a nonsingular square A cost ~n&sup2; instead of ~n&sup3;.</li>
         </ul>
         <p class="next-up">Next up &mdash; Week 2: vector spaces. The same arithmetic, stated abstractly enough that it applies to polynomials and functions too.</p>
     </div>

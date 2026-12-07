@@ -119,69 +119,104 @@
     <section class="lec">
         <h2><span class="n">10.1</span>Why Formalise</h2>
         <p>Everything so far has been checked by a human reader. A <strong>proof assistant</strong> checks it mechanically: Lean accepts a proof only when every step follows from something it already knows. There is no &ldquo;clearly&rdquo; and no benefit of the doubt.</p>
-        <p>The pedagogical value is immediate. The steps you find hardest to formalise are almost always the ones you understood least &mdash; the gap was there in your prose too, politely ignored. Lean is not polite.</p>
+        <p>The pedagogical value is immediate. A hard-to-formalise step <em>may</em> be a gap in the original argument; it may equally be library or API knowledge. Lean checks proof terms relative to a trusted kernel and the axioms of the environment. <code>sorry</code> and extra axioms can admit unproved claims &mdash; require <code>#print axioms</code> on every theorem and a build with no <code>sorry</code>.</p>
         <div class="box analogy"><span class="lbl">Analogy</span>A compiler for arguments. Prose proofs are like code you have only read: it looks right. Lean is running it. The errors it raises are not pedantry &mdash; they are the places your reasoning actually had a hole.</div>
     </section>
     <section class="lec">
         <h2><span class="n">10.2</span>First Proofs</h2>
-        <p>In Lean a proposition is a type and a proof is a term of that type. The tactics do most of the work:</p>
-        <pre>theorem my_first (P Q : Prop) (hp : P) (hq : Q) : P &#8743; Q := by
+        <p>In Lean a proposition is a type and a proof is a term of that type. Tactics build that term. Kernel checking is not the same as library automation (<code>simp</code>, <code>omega</code>, <code>ring</code>).</p>
+        <pre><span class="c">-- shape of the arguments; compile against the pinned toolchain below</span>
+example (P Q : Prop) (h : P &#8594; Q) (hp : P) : Q := by
+  apply h
+  exact hp
+
+example (n : Nat) : n = n := by rfl
+
+theorem my_first (P Q : Prop) (hp : P) (hq : Q) : P &#8743; Q := by
   constructor
   &#183; exact hp
   &#183; exact hq
 
 theorem contrapos (P Q : Prop) (h : P &#8594; Q) : &#172;Q &#8594; &#172;P := by
   intro hnq hp
-  exact hnq (h hp)
-
-example (n : &#8469;) : n + 0 = n := by simp</pre>
-        <p><code>intro</code> assumes a hypothesis, <code>exact</code> supplies a term that <em>is</em> the goal, <code>apply</code> works backwards from a goal, <code>rfl</code> closes anything true by definition, and <code>simp</code> grinds through routine simplification.</p>
+  exact hnq (h hp)</pre>
+        <p><code>intro</code> introduces a &forall;-bound variable or an implication hypothesis. <code>apply</code> matches the conclusion of a theorem to the target and generates remaining obligations. <code>exact</code> supplies a proof term. <code>rfl</code> closes a reflexive goal whose two sides are definitionally equal (or a registered reflexive relation) &mdash; not every proposition that is &ldquo;true by definition&rdquo;; a conjunction P &and; Q still needs proof terms for both sides. <code>simp</code> is library automation.</p>
     </section>
     <section class="lec">
         <h2><span class="n">10.3</span>Induction and Cases</h2>
-        <pre>theorem sum_squares (n : &#8469;) :
-    6 * (&#8721; i in Finset.range (n+1), i^2) = n * (n+1) * (2*n+1) := by
-  induction n with
-  | zero =&gt; simp
-  | succ k ih =&gt;
-      rw [Finset.sum_range_succ]
-      ring_nf
-      ring_nf at ih
-      omega
+        <pre><span class="c">-- omega is linear arithmetic. Expand with ring first; do not ask omega to
+-- consume an unnormalized (2*k+1)^2 = 2*m on its own.</span>
+theorem odd_sq_of_odd {n : &#8484;} (h : &exist; k, n = 2 * k + 1) :
+    &exist; m, n^2 = 2 * m + 1 := by
+  obtain &#10216;k, hk&#10217; := h
+  refine &#10216;2 * k * (k + 1), ?_&#10217;
+  rw [hk]
+  ring
 
-theorem even_square (n : &#8484;) (h : Even (n^2)) : Even n := by
-  rcases Int.even_or_odd n with he | ho
-  &#183; exact he
-  &#183; exfalso
-    obtain &#10216;k, hk&#10217; := ho
-    rw [hk] at h
-    obtain &#10216;m, hm&#10217; := h
-    omega</pre>
-        <p>The shape mirrors Week 5 exactly: <code>zero</code> is the base case and <code>succ k ih</code> is the inductive step, with <code>ih</code> the inductive hypothesis you must actually use. Lean will not let you skip it.</p>
-        <div class="box warn"><span class="lbl">Common mistake</span>Expecting these snippets to compile unchanged. Mathlib is a moving target &mdash; lemma names and tactic behaviour shift between releases, and <code>omega</code> or <code>ring_nf</code> may close a goal in one version and not the next. Treat them as the <em>shape</em> of the proof. Part of the project is making them work against the Mathlib you installed, and reporting what you had to change.</div>
+theorem even_sq_of_even {n : &#8484;} (h : &exist; k, n = 2 * k) :
+    &exist; m, n^2 = 2 * m := by
+  obtain &#10216;k, hk&#10217; := h
+  refine &#10216;2 * k * k, ?_&#10217;
+  rw [hk]
+  ring
+<span class="c">-- even-square converse: classical contrapositive of odd_sq_of_odd
+-- (after ring, the remaining 2m = 2*(...) + 1 is linear, so omega can finish).
+-- Submitted code must contain no sorry and no extra axioms.</span>
+
+<span class="c">-- successor arithmetic: use the induction hypothesis explicitly, then ring</span>
+example (n : Nat) : n + 0 = n := by rfl
+
+example (n : Nat) : n = n := by
+  induction n with
+  | zero =&gt; rfl
+  | succ k ih =&gt; rfl   <span class="c">-- ih unused; Lean still accepts this</span></pre>
+        <p>The shape mirrors Week 5: <code>zero</code> is the base case and <code>succ k ih</code> is the inductive step, with <code>ih</code> the inductive hypothesis. Lean enforces that you prove the successor <em>goal</em>; it does not require that you reference <code>ih</code>. An unused hypothesis is legal (Week 5). Do not leave <code>sorry</code> in a passing build. These snippets are starter shapes, not a compiled Mathlib session.</p>
+        <div class="box warn"><span class="lbl">Common mistake</span>Treating lecture snippets as a compiled Mathlib session. They were not compiled in this authoring environment. Pin the toolchain below, add the imports your statements need, and compile with <code>lake build</code> (and <code>lake env lean &lt;file&gt;</code> for a standalone module). Optional later: migrate to a newer matching Lean/Mathlib pair. Do not promise a specific lemma name (for example a <code>Nat.Prime.irrational_sqrt</code>-style identifier) unless you have <code>#check</code>ed it in the pinned Mathlib; treat lemma search as part of the exercise.</div>
     </section>
     <section class="lec">
         <h2><span class="n">10.4</span>Capstone Project</h2>
-        <p><strong>Machine-check this course.</strong> Deliverable: a Lean project that builds cleanly, plus a two-page report.</p>
-        <ul>
-            <li>Install Lean 4 via <code>elan</code>, create a project with <code>lake</code>, add Mathlib, and get it compiling.</li>
-            <li>Formalise <strong>at least 15</strong> results from Weeks 1&ndash;9. Suggested: De Morgan, contraposition, &ldquo;odd &#10233; odd square&rdquo;, &ldquo;even square &#10233; even&rdquo;, &radic;2 irrational (<code>Nat.Prime.irrational_sqrt</code> exists &mdash; prove it yourself first), sum of the first n squares, infinitude of primes, a set identity by double inclusion, an equivalence-relation check, and injectivity of a concrete map.</li>
-            <li>For each, keep both versions side by side: your English proof and the Lean one.</li>
-            <li><em>Report</em>: which proofs were hardest to formalise, and <strong>was the difficulty in Lean or in your original argument?</strong> That question is the point of the project.</li>
-            <li>Include one result you <strong>failed</strong> to formalise, with an honest account of where it stalled. A documented failure scores as well as a success.</li>
-        </ul>
+        <p><strong>Machine-check this course.</strong> Deliverable: a Lean project that builds cleanly with <strong>no <code>sorry</code> and no custom axioms</strong> in the passing modules, plus a two-page report. Run <code>#print axioms</code> on each theorem. English proof beside each Lean statement. One <em>separately documented</em> unresolved attempt belongs in a file that is <strong>not imported</strong> into the passing build.</p>
+        <p>Required: 15 compiled theorem statements from this list (or a documented equivalent total, used consistently in the index and report):</p>
+        <ol>
+            <li>Implication truth-equivalence (classical): (P &rarr; Q) &harr; (&not;P &or; Q)</li>
+            <li>De Morgan for &and;</li>
+            <li>Contraposition forward</li>
+            <li>Contraposition reverse (classical)</li>
+            <li>Negation of &exist;</li>
+            <li>Odd square: if n is an odd integer, n&sup2; is odd</li>
+            <li>Even square</li>
+            <li>Irrationality of &radic;2 (prove it; lemma search is an exercise, not a named import)</li>
+            <li>Infinitude of primes</li>
+            <li>Sum of the first n squares</li>
+            <li>One set identity by double inclusion</li>
+            <li>Congruence modulo n is an equivalence</li>
+            <li>Injectivity of x &#8614; 2x+3 on &Ropf;</li>
+            <li>Shift n &#8614; n+1 on &#8469; is injective and not surjective (one combined theorem)</li>
+            <li>No surjection A &rarr; &weierp;(A) (diagonal subset)</li>
+        </ol>
+        <p>Invoking a library theorem by <code>exact</code> is acceptable when you say so; do not assume the goal as a hidden axiom. Difficulty formalising may be API knowledge rather than a mathematical gap.</p>
         <div class="hands">
             <h3>&#128295; Install &mdash; do this well before Week 10</h3>
-            <pre><span class="c"># 1. the Lean toolchain manager</span>
+            <pre><span class="c"># Known-working pin (not compiled in this authoring environment):</span>
+<span class="c">#   lean-toolchain:  leanprover/lean4:v4.24.0</span>
+<span class="c">#   Mathlib:         tag v4.24.0  (keep Lean and Mathlib tags in lockstep)</span>
+<span class="c"># Optional later: migrate to a newer matching pair.</span>
+
+<span class="c"># 1. the Lean toolchain manager</span>
 curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
-<span class="c"># 2. a project with Mathlib</span>
+
+<span class="c"># 2. a Mathlib project (documented `lake new ... math` form)</span>
 lake +leanprover-community/mathlib4:lean-toolchain new myproofs math
 cd myproofs
-lake exe cache get      <span class="c"># fetch prebuilt Mathlib -- skipping this means hours of compiling</span>
-lake build</pre>
-            <p style="font-size:.86rem;color:var(--text2);margin-top:10px;"><code>lake exe cache get</code> is the step people skip and regret. Use VS Code with the Lean 4 extension &mdash; the interactive goal view, which shows exactly what remains to be proved at each step, is most of the value.</p>
+echo 'leanprover/lean4:v4.24.0' &gt; lean-toolchain
+<span class="c"># then set the mathlib require/rev in lakefile.toml to "v4.24.0"</span>
+lake exe cache get      <span class="c"># fetch prebuilt Mathlib; skip = hours of compiling</span>
+<span class="c"># cache availability is not a promised free quota; if it fails, lake build compiles from source</span>
+lake build
+lake env lean Myproofs.lean</pre>
+            <p style="font-size:.86rem;color:var(--text2);margin-top:10px;"><code>lake exe cache get</code> is the step people skip and regret. Use VS Code with the Lean 4 extension &mdash; the interactive goal view is most of the value. Hosted editors and cloud templates are optional fallbacks if a local install fails; they are not a promised free quota.</p>
             <details class="install"><summary>If the install fights you</summary>
-                <p>Lean is the only non-<code>pip</code> dependency in this specialization, and it is the one most likely to need troubleshooting. Fallbacks, in order: the <b>Lean 4 web editor</b> (runs in a browser with Mathlib preloaded, no install at all), or <b>Gitpod/Codespaces</b> with the Mathlib template. Both are free and both are acceptable for the project &mdash; say in your report which you used.</p>
+                <p>Lean is the only non-<code>pip</code> dependency in this specialization. Fallbacks: a browser Lean editor, or a cloud workspace with a Mathlib template, if those services are available to you. Say in the report which toolchain you actually built against. Do not claim a specific Mathlib lemma exists until <code>#check</code> succeeds on that pin.</p>
             </details>
         </div>
     </section>
@@ -216,7 +251,7 @@ lake build</pre>
             <div class="opt"><b>B.</b> a Mathlib lemma</div>
             <div class="opt"><b>C.</b> the inductive hypothesis</div>
             <div class="opt"><b>D.</b> the goal</div>
-            <details><summary>Show answer</summary><p><span class="ans">C.</span> Exactly the P(k) of Week 5, and Lean will not let you reach P(k+1) without genuinely using it.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">C.</span> Exactly the P(k) of Week 5. Lean requires you to prove the successor goal; it does not require that <code>ih</code> be referenced. An unused inductive hypothesis is legal.</p></details>
         </div>
         <div class="q">
             <div class="qn"><span>Q4.</span> The main pedagogical value of formalising a proof is that&hellip;</div>
@@ -224,7 +259,7 @@ lake build</pre>
             <div class="opt"><b>B.</b> Lean refuses to accept the gaps prose lets you hide</div>
             <div class="opt"><b>C.</b> it shortens the proof</div>
             <div class="opt"><b>D.</b> it replaces understanding</div>
-            <details><summary>Show answer</summary><p><span class="ans">B.</span> The steps hardest to formalise are reliably the ones you understood least. The difficulty is diagnostic.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">B.</span> Prose can hide a missing justification; the kernel will not. Difficulty may also be library/API knowledge rather than a mathematical gap &mdash; say which in the report. <code>sorry</code> and extra axioms can fake a success; print axioms.</p></details>
         </div>
         <div class="q">
             <div class="qn"><span>Q5.</span> The snippets in this lecture may not compile against your Mathlib because&hellip;</div>
@@ -232,20 +267,20 @@ lake build</pre>
             <div class="opt"><b>B.</b> Mathlib's lemma names and tactics change between releases</div>
             <div class="opt"><b>C.</b> proofs expire</div>
             <div class="opt"><b>D.</b> the syntax is pseudocode</div>
-            <details><summary>Show answer</summary><p><span class="ans">B.</span> Mathlib moves fast. Treat them as the shape of the argument and adapt &mdash; recording what you changed is part of the deliverable.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">B.</span> Pin Lean 4 v4.24.0 with Mathlib v4.24.0 as the baseline, then adapt if you migrate. Recording what you changed is part of the deliverable; these lecture snippets were not compiled here.</p></details>
         </div>
     </div>
 
     <div class="recap">
         <h2>&#10003; What you learned</h2>
         <ul>
-            <li>A <b>proof assistant</b> checks every step mechanically; there is no &ldquo;clearly&rdquo;.</li>
-            <li>Propositions are <b>types</b>, proofs are <b>terms</b>; tactics build the term for you.</li>
-            <li><code>intro</code>, <code>exact</code>, <code>apply</code>, <code>rfl</code>, <code>simp</code> &mdash; and <code>induction &hellip; with zero / succ k ih</code> mirrors Week 5 exactly.</li>
-            <li>Mathlib shifts between releases; adapting the snippets is part of the work.</li>
-            <li>The real question the capstone asks: when formalising was hard, was the fault in <b>Lean</b> or in <b>your argument</b>?</li>
+            <li>A <b>proof assistant</b> checks proof terms against a kernel; <code>sorry</code> and extra axioms can cheat.</li>
+            <li>Propositions are <b>types</b>, proofs are <b>terms</b>; <code>rfl</code> is definitional equality, not every true-by-definition claim.</li>
+            <li><code>intro</code>, <code>exact</code>, <code>apply</code>, <code>rfl</code> &mdash; and <code>induction &hellip; with zero / succ k ih</code> mirrors Week 5; unused <code>ih</code> is legal.</li>
+            <li>Pin <b>Lean 4 v4.24.0 / Mathlib v4.24.0</b>; optional migration is extra. These snippets were not compiled here.</li>
+            <li>The real question: when formalising was hard, was the fault in <b>Lean/API</b> or in <b>your argument</b>?</li>
         </ul>
-        <p class="next-up">That completes C3. The final exam covers all ten weeks. Everything here is the working language of C4 Real Analysis and C5 Abstract Algebra &mdash; from this point on, &ldquo;prove that&hellip;&rdquo; means what it says.</p>
+        <p class="next-up">That completes C3. The final exam covers Weeks 1&ndash;9; this capstone is assessed only by the project. Everything here is the working language of C4 Real Analysis and C5 Abstract Algebra &mdash; from this point on, &ldquo;prove that&hellip;&rdquo; means what it says.</p>
     </div>
 
     <div class="lec-nav">

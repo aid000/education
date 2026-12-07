@@ -118,27 +118,26 @@
 
     <section class="lec">
         <h2><span class="n">10.1</span>The Decomposition</h2>
-        <div class="eq">A = U &Sigma; V<sup>T</sup><small>U (m&times;m) and V (n&times;n) orthogonal; &Sigma; diagonal with &sigma;&#8321; &ge; &sigma;&#8322; &ge; &hellip; &ge; 0, the <b>singular values</b>. Exists for <em>every</em> matrix &mdash; any shape, any rank.</small></div>
-        <p>The geometric content: every linear map is a <strong>rotation, then an axis-aligned stretch, then another rotation</strong>. Nothing more complicated ever happens. V<sup>T</sup> picks the right input axes, &Sigma; stretches, U places the result.</p>
-        <p>The singular values are the square roots of the eigenvalues of A<sup>T</sup>A (symmetric and positive semidefinite, so by Week 9 those eigenvalues are real and non-negative &mdash; which is exactly what makes &radic; legal).</p>
-        <div class="box analogy"><span class="lbl">Analogy</span>Every map takes the unit sphere to an ellipsoid. The singular values are the <strong>semi-axis lengths</strong> of that ellipsoid, the columns of V say which input directions become those axes, and the columns of U say where the axes end up. Rank is the number of axes that did not get flattened to zero.</div>
+        <div class="eq">A = U &Sigma; V<sup>T</sup><small>U (m&times;m) and V (n&times;n) orthogonal; &Sigma; is m&times;n rectangular-diagonal with &sigma;&#8321; &ge; &sigma;&#8322; &ge; &hellip; &ge; 0, the <b>singular values</b> (conventionally min(m, n) of them). Exists for <em>every</em> real matrix &mdash; any shape, any rank. The full SVD keeps zero singular values so that U and V are square; a reduced SVD may omit left/right-null vectors.</small></div>
+        <p>The geometric content: every real linear map is an <strong>orthogonal change of coordinates</strong> (a rotation or a reflection), then a <strong>rectangular diagonal scaling</strong>, then another orthogonal change. V<sup>T</sup> picks the right input axes, &Sigma; stretches or collapses those axes, U places the result. Orthogonal matrices may have det = &minus;1; they are not always rotations.</p>
+        <p>The singular values are the square roots of the eigenvalues of A<sup>T</sup>A. That matrix is always real symmetric and positive semidefinite, so Week 9 supplies real nonnegative eigenvalues and a legal square root. For a rectangular A with n &gt; m, A<sup>T</sup>A is n&times;n and therefore has n &minus; m extra zero eigenvalues beyond the conventional min(m, n) singular values.</p>
+        <div class="box analogy"><span class="lbl">Analogy</span>The image of the <strong>unit ball</strong> is a filled ellipsoid (possibly degenerate). Singular values are the semi-axis lengths, columns of V are the input directions, columns of U are where those axes land, and rank is how many axes survive. For a rank-deficient or wide map the image of the unit <em>sphere</em> may fill the ellipsoid rather than tracing only its boundary: A = [1 0] sends the unit circle in ℝ² onto the filled interval [&minus;1, 1], not just the two endpoints.</div>
     </section>
     <section class="lec">
         <h2><span class="n">10.2</span>What the SVD Tells You</h2>
         <ul>
             <li><strong>Rank</strong> = number of nonzero singular values (and <em>numerical</em> rank = how many exceed a tolerance &mdash; far more robust than elimination on noisy data).</li>
-            <li>First r columns of U: basis for <strong>C(A)</strong>. Last m&minus;r: basis for N(A<sup>T</sup>).</li>
-            <li>First r columns of V: basis for the <strong>row space</strong>. Last n&minus;r: basis for <strong>N(A)</strong>.</li>
-            <li>&#8741;A&#8741;&#8322; = &sigma;&#8321;, and the condition number is &sigma;&#8321;&#8260;&sigma;<sub>r</sub>.</li>
+            <li>Full SVD, rank r: first r columns of U basis for <strong>C(A)</strong>; last m&minus;r for N(A<sup>T</sup>). First r columns of V basis for the <strong>row space</strong>; last n&minus;r for <strong>N(A)</strong>.</li>
+            <li>&#8741;A&#8741;&#8322; = &sigma;&#8321; (operator 2-norm). Conventional &kappa;<sub>2</sub> for an <em>invertible square</em> A is &sigma;<sub>max</sub>/&sigma;<sub>min</sub>. For a singular nonzero square matrix that ratio is infinite. On the nonzero singular subspaces one may quote the <em>effective</em> ratio &sigma;&#8321;/&sigma;<sub>r</sub>: diag(1, 0) has effective ratio 1 yet is singular. The zero matrix needs separate handling. For a full-rank rectangular matrix the same extreme-singular-value ratio is a common convention.</li>
         </ul>
-        <p>All four subspaces from Week 3, read straight off, in orthonormal bases. The <strong>pseudoinverse</strong> A&#8314; = V&Sigma;&#8314;U<sup>T</sup> (reciprocate the nonzero singular values) then returns the least-squares solution of minimum norm &mdash; including when A<sup>T</sup>A is singular and the normal equations fail outright.</p>
+        <p>All four subspaces from Week 3, read straight off, in orthonormal bases &mdash; provided you keep the full U and V, including columns for the zero singular values. The <strong>pseudoinverse</strong> A&#8314; = V&Sigma;&#8314;U<sup>T</sup> (reciprocate the nonzero singular values, leave the zeros) returns the least-squares solution of <em>minimum Euclidean norm</em>. When A<sup>T</sup>A is singular the normal equations remain consistent and characterise <em>all</em> least-squares minimisers; what fails is a unique solve by inversion. A&#8314;<strong>b</strong> selects the minimum-norm one.</p>
     </section>
     <section class="lec">
         <h2><span class="n">10.3</span>Low-Rank Approximation</h2>
         <p>Keep only the k largest singular values and discard the rest:</p>
-        <div class="eq">A<sub>k</sub> = &#8721;<sub>i=1</sub><sup>k</sup> &sigma;<sub>i</sub> <strong>u</strong><sub>i</sub> <strong>v</strong><sub>i</sub><sup>T</sup><small><b>Eckart&ndash;Young</b>: A<sub>k</sub> is the <em>best possible</em> rank-k approximation to A in both the 2-norm and the Frobenius norm. Not a heuristic &mdash; provably optimal.</small></div>
-        <p>This is the engine under image compression, noise reduction, latent semantic analysis and PCA (which is the SVD of mean-centred data). Store k(m + n + 1) numbers instead of mn.</p>
-        <div class="box warn"><span class="lbl">Common mistake</span>Confusing singular values with eigenvalues. They coincide only for symmetric positive semidefinite matrices. A non-symmetric matrix can have complex eigenvalues, or none worth having, while its singular values are always real, non-negative and present. If you want to know how much a map stretches, ask &sigma;, not &lambda;.</div>
+        <div class="eq">A<sub>k</sub> = &#8721;<sub>i=1</sub><sup>k</sup> &sigma;<sub>i</sub> <strong>u</strong><sub>i</sub> <strong>v</strong><sub>i</sub><sup>T</sup><small><b>Eckart&ndash;Young&ndash;Mirsky</b>: among all matrices of rank <em>at most</em> k, A<sub>k</sub> is optimal in both the spectral (operator 2-) norm and the Frobenius norm. If k &gt; rank(A) the truncated result has rank strictly less than k. Errors: &#8741;A &minus; A<sub>k</sub>&#8741;<sub>2</sub> = &sigma;<sub>k+1</sub> (or 0 once k reaches rank) and &#8741;A &minus; A<sub>k</sub>&#8741;<sub>F</sub> = (Σ<sub>i&gt;k</sub> &sigma;<sub>i</sub>²)<sup>1/2</sup>.</small></div>
+        <p>This is the engine under image compression, noise reduction, latent semantic analysis and PCA (the SVD of mean-centred data). Storing k(m + n + 1) numbers instead of mn is a saving only when k(m + n + 1) &lt; mn; for large k the “compressed” form is bigger than A.</p>
+        <div class="box warn"><span class="lbl">Common mistake</span>Confusing singular values with eigenvalues. Useful guaranteed facts, as complete lists (multisets): a real symmetric PSD matrix has &sigma;<sub>i</sub> equal to its eigenvalues; a real symmetric matrix has &sigma;<sub>i</sub> = |&lambda;<sub>i</sub>|. Nonsquare matrices do not have ordinary eigenvalues. Equality of a few selected numbers does not force symmetry/PSD; the full-multiset claim for square real matrices is a theorem not proved here. If you want to know how much a map stretches, ask &sigma;, not &lambda;.</div>
         <div class="worked">
             <div class="lbl">&#10022; Worked Example &mdash; a rank-1 matrix</div>
             <p style="font-size:.92rem;margin-bottom:10px;">A = [[1,1],[1,1]]. Find its SVD data by hand.</p>
@@ -146,46 +145,165 @@
                 <li>A<sup>T</sup>A = [[2,2],[2,2]], with eigenvalues 4 and 0.</li>
                 <li>Singular values: &sigma;&#8321; = &radic;4 = 2, &sigma;&#8322; = 0 &#10233; <strong>rank 1</strong>.</li>
                 <li>&lambda; = 4 eigenvector &#10216;1,1&#10217;&#8260;&radic;2 = <strong>v</strong>&#8321;; &lambda; = 0 gives &#10216;1,&minus;1&#10217;&#8260;&radic;2 = <strong>v</strong>&#8322;, a basis for N(A).</li>
-                <li><strong>u</strong>&#8321; = A<strong>v</strong>&#8321;&#8260;&sigma;&#8321; = &#10216;2,2&#10217;&#8260;(&radic;2&middot;2) = &#10216;1,1&#10217;&#8260;&radic;2.</li>
-                <li><em>Check:</em> &#8741;A&#8741;&#8322; = &sigma;&#8321; = 2, and the eigenvalues of A are 2 and 0 &mdash; they agree here only because A happens to be symmetric positive semidefinite.</li>
+                <li>For each positive &sigma;, <strong>u</strong> = A<strong>v</strong>/&sigma;: <strong>u</strong>&#8321; = A<strong>v</strong>&#8321;&#8260;&sigma;&#8321; = &#10216;2,2&#10217;&#8260;(&radic;2&middot;2) = &#10216;1,1&#10217;&#8260;&radic;2. Complete an orthonormal basis of N(A<sup>T</sup>) for the leftover columns of U (here <strong>u</strong>&#8322; = &#10216;1,&minus;1&#10217;&#8260;&radic;2).</li>
+                <li><em>Check:</em> &#8741;A&#8741;&#8322; = &sigma;&#8321; = 2. The eigenvalues of A are 2 and 0, matching the singular values because A is real symmetric PSD. For a general real symmetric matrix one would have &sigma; = |&lambda|; for a nonsquare matrix there are no ordinary eigenvalues to compare.</li>
             </ol>
         </div>
         <div class="hands">
-            <h3>&#128295; Hands-on &mdash; compress an image</h3>
-            <pre>import numpy as np, matplotlib.pyplot as plt
+            <h3>&#128295; Hands-on &mdash; from-scratch QR/SVD, Läuchli, image compression</h3>
+            <p style="font-size:.86rem;color:var(--text2);">Run with <code>MPLBACKEND=Agg</code>. Relative errors below use the Frobenius norm (<code>np.linalg.norm</code> default for 2-D arrays). Printed decimals are one float64 run, not a universal platform guarantee.</p>
+            <pre>import os
+os.environ["MPLBACKEND"] = "Agg"
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
+def cgs(A, tol=1e-14):
+    m, n = A.shape
+    Q = np.zeros((m, n)); R = np.zeros((n, n))
+    for k in range(n):
+        v = A[:, k].copy()
+        for i in range(k):
+            R[i, k] = Q[:, i] @ A[:, k]   <span class="c"># classical: original column</span>
+            v = v - R[i, k] * Q[:, i]
+        nrm = np.linalg.norm(v)
+        if nrm &lt;= tol:
+            continue
+        R[k, k] = nrm
+        Q[:, k] = v / nrm
+    return Q, R
+
+def mgs(A, tol=1e-14):
+    m, n = A.shape
+    Q = np.zeros((m, n)); R = np.zeros((n, n))
+    for k in range(n):
+        v = A[:, k].copy()
+        for i in range(k):
+            R[i, k] = Q[:, i] @ v         <span class="c"># modified: updated residual</span>
+            v = v - R[i, k] * Q[:, i]
+        nrm = np.linalg.norm(v)
+        if nrm &lt;= tol:
+            continue
+        R[k, k] = nrm
+        Q[:, k] = v / nrm
+    return Q, R
+
+<span class="c"># Läuchli: well-known near-rank-deficient test. MGS is often stabler than CGS;</span>
+<span class="c"># it is not a universal fix. Householder (library QR) is the production default.</span>
+eps = 1e-8
+L = np.vstack([np.ones((1, 3)), eps * np.eye(3)])
+print("kappa2", f"{np.linalg.cond(L):.5e}")     <span class="c"># ~1.73205e8</span>
+for name, QR in [("CGS", cgs(L)), ("MGS", mgs(L)),
+                 ("HH", np.linalg.qr(L, mode="reduced"))]:
+    Q, R = QR
+    recon = np.linalg.norm(Q @ R - L, "fro") / np.linalg.norm(L, "fro")
+    orth  = np.linalg.norm(Q.T @ Q - np.eye(Q.shape[1]), "fro")
+    print(name, "recon", recon, "orth", orth)
+<span class="c"># seed-independent float64 snapshot: CGS orth ~0.7071067812, MGS ~1.1547e-8,</span>
+<span class="c"># Householder ~3.52e-16; all reconstruction errors &lt; 4e-24. A small reconstruction</span>
+<span class="c"># error does NOT certify orthogonal Q — look at ||QᵀQ − I||_F separately.</span>
+
+<span class="c"># Educational SVD via eigen(AᵀA): squares conditioning; not a production SVD.</span>
+<span class="c"># For σ &gt; 0 set u = Av/σ; complete orthonormal bases for the zero singular values;</span>
+<span class="c"># clip tiny negative eigenvalues of AᵀA only within a stated tolerance.</span>
+<span class="c"># Compare subspaces / reconstruction, not column signs (repeated σ permit rotations).</span>
+def svd_ata(A, eig_tol=1e-14):
+    m, n = A.shape
+    w, V = np.linalg.eigh(A.T @ A)
+    w = np.where((w &lt; 0) &amp; (np.abs(w) &lt; eig_tol), 0.0, w)
+    order = np.argsort(w)[::-1]
+    w, V = w[order], V[:, order]
+    sig = np.sqrt(np.maximum(w, 0.0))
+    U = np.zeros((m, m))
+    r = int(np.sum(sig &gt; eig_tol))
+    cols = []
+    for i in range(r):
+        u = A @ V[:, i] / sig[i]
+        cols.append(u)
+        U[:, i] = u
+    for e in np.eye(m):
+        v = e.copy()
+        for q in cols:
+            v = v - (q @ v) * q
+        nrm = np.linalg.norm(v)
+        if nrm &gt; eig_tol:
+            cols.append(v / nrm)
+        if len(cols) == m:
+            break
+    U = np.column_stack(cols)
+    Sigma = np.zeros((m, n))
+    np.fill_diagonal(Sigma, sig)
+    return U, sig, V, Sigma
+
+A2 = np.array([[1., 1], [1, 1], [0, 0]])
+U2, sig2, V2, S2 = svd_ata(A2)
+print("from-scratch sig", sig2)                 <span class="c"># [2, 0]</span>
+print("recon", np.linalg.norm(U2 @ S2 @ V2.T - A2))
+print("U orth", np.linalg.norm(U2.T @ U2 - np.eye(U2.shape[0])))
+
+<span class="c"># Synthetic noisy "image" (optionally replace M by a real grayscale array).</span>
 rng = np.random.default_rng(0)
-<span class="c"># stand-in "image": smooth structure + noise (swap in plt.imread for a real one)</span>
 x = np.linspace(0, 3, 240); y = np.linspace(0, 3, 240)
-M = np.sin(x[:,None]) @ np.cos(y[None,:]) + 0.4*np.outer(x, y)/9 + 0.02*rng.normal(size=(240,240))
-
+M = np.sin(x[:, None]) @ np.cos(y[None, :]) + 0.4 * np.outer(x, y) / 9 \
+    + 0.02 * rng.normal(size=(240, 240))
 U, s, Vt = np.linalg.svd(M, full_matrices=False)
-print("rank:", np.sum(s > 1e-10), " top 5 sigma:", np.round(s[:5], 3))
+print("rank:", np.sum(s &gt; 1e-10), " top 5 sigma:", np.round(s[:5], 3))
+<span class="c"># rank 240; top 5 ~ 110.954, 17.549, 0.610, 0.603, 0.595</span>
 
+ks, rels, keeps = [], [], []
+vmin, vmax = M.min(), M.max()
+fig, axes = plt.subplots(1, 3, figsize=(9, 3))
+show_k = {1: axes[1], 20: axes[2]}
+axes[0].imshow(M, cmap="gray", vmin=vmin, vmax=vmax)
+axes[0].set_title("original (synthetic)"); axes[0].axis("off")
 for k in (1, 2, 5, 20):
-    Mk  = (U[:, :k] * s[:k]) @ Vt[:k]
-    err = np.linalg.norm(M - Mk) / np.linalg.norm(M)
-    keep = k*(M.shape[0] + M.shape[1] + 1) / M.size
-    print(f"k={k:3}: rel.error {err:.4f}, storing {keep:.1%} of the numbers")
-<span class="c"># Eckart-Young guarantees no rank-k matrix does better than Mk.</span></pre>
+    Mk = (U[:, :k] * s[:k]) @ Vt[:k]
+    err = np.linalg.norm(M - Mk) / np.linalg.norm(M)          <span class="c"># relative Frobenius</span>
+    keep = k * (M.shape[0] + M.shape[1] + 1) / M.size
+    tail = np.sqrt(np.sum(s[k:] ** 2))
+    spec = s[k] if k &lt; len(s) else 0.0
+    assert np.allclose(np.linalg.norm(M - Mk), tail)
+    assert np.allclose(np.linalg.norm(M - Mk, 2), spec)
+    print(f"k={k:3}: relF {err:.4f}, store {keep:.1%}")
+    ks.append(k); rels.append(err); keeps.append(keep)
+    if k in show_k:
+        show_k[k].imshow(Mk, cmap="gray", vmin=vmin, vmax=vmax)
+        show_k[k].set_title(f"rank ≤ {k}"); show_k[k].axis("off")
+<span class="c"># seed 0: k=1,2,5,20 relF 0.1617, 0.0423, 0.0413, 0.0367; store 0.8%, 1.7%, 4.2%, 16.7%</span>
+fig.tight_layout(); plt.close(fig)
+
+fig, ax = plt.subplots()
+ax.plot(ks, rels, marker="o", label="rel. Frobenius error")
+ax.plot(ks, keeps, marker="s", label="storage ratio (may exceed 1)")
+ax.set_xlabel("k"); ax.legend(); plt.close(fig)
+
+<span class="c"># Random rank-≤k comparisons illustrate Eckart–Young–Mirsky; they do not prove it.</span>
+k = 5
+Mk = (U[:, :k] * s[:k]) @ Vt[:k]
+opt = np.linalg.norm(M - Mk)
+rng2 = np.random.default_rng(1)
+B = rng2.normal(size=(M.shape[0], k)); C = rng2.normal(size=(k, M.shape[1]))
+rand = np.linalg.norm(M - B @ C)
+print("truncated vs one random rank-≤k", opt, rand)   <span class="c"># opt smaller here; not a proof</span></pre>
         </div>
     </section>
     <section class="lec">
         <h2><span class="n">10.4</span>Capstone Project</h2>
-        <p><strong>Implement QR and the SVD from scratch, then use them.</strong> Deliverable: a notebook plus a short report.</p>
+        <p><strong>Implement QR and the SVD from scratch, then use them.</strong> Deliverable: a notebook plus a short report. The block above is a <em>starter / reference</em>, not a hidden complete submission: your notebook must run independently, with your own comments and the report section.</p>
         <ul>
-            <li>Write modified Gram&ndash;Schmidt QR yourself; check Q<sup>T</sup>Q = I and QR = A against <code>numpy.linalg.qr</code>.</li>
-            <li>Solve a noisy least-squares fit three ways &mdash; normal equations, your QR, and <code>lstsq</code> &mdash; and compare both answers and conditioning.</li>
-            <li>Compute an SVD (via the eigen-decomposition of A<sup>T</sup>A) and verify it against <code>numpy.linalg.svd</code>, up to sign conventions.</li>
-            <li>Compress an image by truncation; plot relative error against k and against storage.</li>
-            <li>Demonstrate Eckart&ndash;Young empirically: generate random rank-k matrices and show none beats the truncated SVD.</li>
-            <li><em>Report</em>: where did classical Gram&ndash;Schmidt lose orthogonality, and why did the modified version hold up?</li>
+            <li>Write <em>both</em> classical and modified Gram&ndash;Schmidt QR; check reconstruction &#8741;QR &minus; A&#8741;<sub>F</sub>/&#8741;A&#8741;<sub>F</sub> <em>and</em> orthogonality &#8741;Q<sup>T</sup>Q &minus; I&#8741;<sub>F</sub> against Householder <code>numpy.linalg.qr</code>. Include the Läuchli matrix [1 1 1; &epsilon; I<sub>3</sub>] and a well-conditioned example. Modified GS is often stabler; it does not universally retain orthogonality.</li>
+            <li>Solve a noisy least-squares fit three ways &mdash; normal equations, your QR, and <code>lstsq</code> (an SVD driver, not “QR inside”) &mdash; and compare fitted vectors, residual norms, and &kappa;<sub>2</sub>(A) vs &kappa;<sub>2</sub>(A<sup>T</sup>A).</li>
+            <li>Compute an educational SVD via eigen(A<sup>T</sup>A); this squares conditioning and is not a production SVD. For positive &sigma; set u = Av/&sigma;, complete orthonormal bases for zero singular values, clip tiny negative eigenvalues of A<sup>T</sup>A only within a stated tolerance. Compare subspaces and reconstruction, not column signs (repeated singular values permit rotations in the corresponding plane).</li>
+            <li>Compress a (synthetic or real grayscale) image by truncation; plot original and reconstructions with the same vmin/vmax, plus relative Frobenius error vs k and vs storage ratio (the ratio may exceed 1). Confirm the tail identities &#8741;A &minus; A<sub>k</sub>&#8741;<sub>F</sub> = (Σ<sub>i&gt;k</sub> &sigma;<sub>i</sub>²)<sup>1/2</sup> and &#8741;A &minus; A<sub>k</sub>&#8741;<sub>2</sub> = &sigma;<sub>k+1</sub>.</li>
+            <li>Illustrate Eckart&ndash;Young&ndash;Mirsky with seeded random rank-&le;k matrices BC; these comparisons illustrate optimality, they do not prove it.</li>
+            <li><em>Report</em>: where classical Gram&ndash;Schmidt lost orthogonality on Läuchli, why modified GS improved it, and why Householder is still the library default.</li>
         </ul>
     </section>
 
     <div class="ext">
         <h3>&#8721; Where this goes</h3>
-        <p>Linear algebra is the one course every other one in this track leans on. <b>C1</b>'s derivative <em>is</em> a linear map; <b>C4</b> rebuilds inner products in infinite dimensions, where orthonormal bases become Fourier series; <b>C5</b> studies groups of matrices; <b>C6</b> treats the complex derivative as a rotation-and-scaling, i.e. a very constrained 2&times;2 matrix; and <b>C8</b> defines curvature through the eigenvalues of a symmetric matrix &mdash; the principal curvatures are literally a spectral decomposition.</p>
+        <p>C1, C2 and C3 are independent Calculus-BC entries; linear algebra is helpful background, not a hard prerequisite for every later analysis course. <b>C1</b>'s derivative is a linear map. A later course in analysis develops infinite-dimensional inner products; C4 as taught here covers uniform convergence and metric spaces, not Fourier series or Parseval. <b>C5</b> studies groups of matrices; <b>C6</b> treats a nonzero complex derivative as rotation plus positive scale (a constrained 2&times;2 matrix). <b>C8</b> (which does require C1+C2) reads principal curvatures from a self-adjoint shape operator with respect to the first-fundamental-form metric, not necessarily a Euclidean-symmetric matrix in a nonorthonormal basis.</p>
     </div>
 
     <div class="quiz">
@@ -205,7 +323,7 @@ for k in (1, 2, 5, 20):
             <div class="opt"><b>B.</b> the square roots of the eigenvalues of A<sup>T</sup>A</div>
             <div class="opt"><b>C.</b> the diagonal entries of A</div>
             <div class="opt"><b>D.</b> always equal to 1</div>
-            <details><summary>Show answer</summary><p><span class="ans">B.</span> A<sup>T</sup>A is symmetric positive semidefinite, so its eigenvalues are real and &ge; 0 and the square root is legitimate. They equal A's eigenvalues only in the symmetric positive semidefinite case.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">B.</span> A<sup>T</sup>A is real symmetric PSD, so its eigenvalues are real and &ge; 0 and the square root is legitimate. Conventionally one lists min(m, n) singular values; if n &gt; m then A<sup>T</sup>A has extra zero eigenvalues. Guaranteed matches of complete lists: real symmetric PSD &rArr; &sigma; = &lambda;; real symmetric &rArr; &sigma; = |&lambda;|. Nonsquare matrices have no ordinary eigenvalues. Equality of a few selected numbers does not force symmetry/PSD.</p></details>
         </div>
         <div class="q">
             <div class="qn"><span>Q3.</span> The rank of A equals&hellip;</div>
@@ -219,9 +337,9 @@ for k in (1, 2, 5, 20):
             <div class="qn"><span>Q4.</span> Truncating the SVD to the k largest singular values gives&hellip;</div>
             <div class="opt"><b>A.</b> a matrix of rank m</div>
             <div class="opt"><b>B.</b> the inverse of A</div>
-            <div class="opt"><b>C.</b> the best rank-k approximation to A</div>
+            <div class="opt"><b>C.</b> the best approximation of rank at most k</div>
             <div class="opt"><b>D.</b> a diagonal matrix</div>
-            <details><summary>Show answer</summary><p><span class="ans">C.</span> Eckart&ndash;Young guarantees optimality in both the 2-norm and the Frobenius norm &mdash; a genuine theorem, not a heuristic.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">C.</span> Eckart&ndash;Young&ndash;Mirsky: among matrices of rank &le; k, A<sub>k</sub> is optimal in both the spectral (2-) norm and the Frobenius norm. If k exceeds rank(A) the truncation has rank strictly less than k. Storage k(m+n+1) beats mn only when that inequality holds.</p></details>
         </div>
         <div class="q">
             <div class="qn"><span>Q5.</span> &#8741;A&#8741;&#8322;, the largest factor by which A can stretch a vector, equals&hellip;</div>
@@ -229,18 +347,18 @@ for k in (1, 2, 5, 20):
             <div class="opt"><b>B.</b> the determinant of A</div>
             <div class="opt"><b>C.</b> &sigma;<sub>min</sub></div>
             <div class="opt"><b>D.</b> &sigma;&#8321;</div>
-            <details><summary>Show answer</summary><p><span class="ans">D.</span> The unit sphere maps to an ellipsoid whose longest semi-axis is &sigma;&#8321;. The ratio &sigma;&#8321;/&sigma;<sub>r</sub> is the condition number.</p></details>
+            <details><summary>Show answer</summary><p><span class="ans">D.</span> The image of the unit ball is an ellipsoid (possibly filled, if A is rank-deficient or wide) whose longest semi-axis is &sigma;&#8321;. Conventional &kappa;<sub>2</sub> for invertible square A is &sigma;<sub>max</sub>/&sigma;<sub>min</sub>; it is infinite for a singular nonzero square matrix. The effective ratio &sigma;&#8321;/&sigma;<sub>r</sub> on the nonzero singular subspaces can be 1 even when A is singular (diag(1,0)).</p></details>
         </div>
     </div>
 
     <div class="recap">
         <h2>&#10003; What you learned</h2>
         <ul>
-            <li><b>A = U&Sigma;V<sup>T</sup></b> exists for every matrix: rotate, stretch, rotate.</li>
-            <li>Singular values are &radic;(eigenvalues of A<sup>T</sup>A); rank = how many are nonzero.</li>
-            <li>All <b>four subspaces</b> drop out of U and V in orthonormal bases; &#8741;A&#8741;&#8322; = &sigma;&#8321;.</li>
-            <li>The <b>pseudoinverse</b> A&#8314; solves least squares even when A<sup>T</sup>A is singular.</li>
-            <li><b>Eckart&ndash;Young</b>: truncation gives the provably best rank-k approximation &mdash; the basis of PCA and compression.</li>
+            <li><b>A = U&Sigma;V<sup>T</sup></b> exists for every real matrix: orthogonal change, rectangular diagonal scaling, orthogonal change (reflections allowed). Use the unit ball for the ellipsoid picture.</li>
+            <li>Singular values are &radic;(eigenvalues of A<sup>T</sup>A); conventionally min(m,n) of them. Real symmetric PSD &rArr; &sigma; = &lambda;; real symmetric &rArr; &sigma; = |&lambda;|.</li>
+            <li>Full SVD: all <b>four subspaces</b> from U and V in orthonormal bases; &#8741;A&#8741;&#8322; = &sigma;&#8321;. Conventional &kappa;<sub>2</sub> is infinite for singular nonzero square A.</li>
+            <li>The <b>pseudoinverse</b> A&#8314;<b>b</b> is the minimum-norm least-squares solution. Normal equations stay consistent when A<sup>T</sup>A is singular; inversion of A<sup>T</sup>A is what fails.</li>
+            <li><b>Eckart&ndash;Young&ndash;Mirsky</b>: best approximation of rank at most k in spectral and Frobenius norms. Storage saving only when k(m+n+1) &lt; mn.</li>
         </ul>
         <p class="next-up">That completes C2. The final exam covers all ten weeks. From here C8 Differential Geometry uses this material constantly, and C4 Real Analysis takes the inner-product ideas into infinite dimensions.</p>
     </div>
