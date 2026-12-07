@@ -200,7 +200,31 @@ P = rng.normal(size=(4_000_000, 3)); P /= np.linalg.norm(P, axis=1, keepdims=Tru
 est = (P**4).sum(1).mean() * 4*np.pi
 se  = (P**4).sum(1).std(ddof=1) / np.sqrt(len(P)) * 4*np.pi
 print(est, se)             <span class="c"># 7.54017645923  SE 0.001097053361</span>
-print(12*np.pi/5)          <span class="c"># exact 7.539822368616</span></pre>
+print(12*np.pi/5)          <span class="c"># exact 7.539822368616</span>
+
+<span class="c"># --- the nonplanar Stokes check (the project's optional extra) ---
+# G = (-y, x, 0) on the upper paraboloid z = 1 - x^2 - y^2 over the unit disc,
+# oriented UPWARD; boundary is the unit circle in z = 0, counterclockwise.</span>
+t = symbols('t')
+G = Matrix([-y, x, 0])
+curlG = Matrix([G[2].diff(y) - G[1].diff(z),
+                G[0].diff(z) - G[2].diff(x),
+                G[1].diff(x) - G[0].diff(y)])
+print(curlG.T)                                  <span class="c"># Matrix([[0, 0, 2]])</span>
+
+<span class="c"># boundary circulation along r(t) = (cos t, sin t, 0)</span>
+r  = Matrix([cos(t), sin(t), 0])
+Gb = G.subs({x: cos(t), y: sin(t), z: 0})
+circ = integrate((Gb.T * r.diff(t))[0], (t, 0, 2*pi))
+print(simplify(circ))                           <span class="c"># 2*pi</span>
+
+<span class="c"># curl flux: the upward vector area of z = 1 - x^2 - y^2 is (2x, 2y, 1) dA,
+# so (curl G).dS = 2 dA over the unit disc -- the surface is curved, but the
+# integrand is not, which is why both sides land on the same 2*pi.</span>
+rr, th2 = symbols('r theta2', positive=True)
+flux = integrate(2*rr, (rr, 0, 1), (th2, 0, 2*pi))
+print(simplify(flux))                           <span class="c"># 2*pi</span>
+print(simplify(circ - flux) == 0)               <span class="c"># True</span></pre>
             <p style="font-size:.86rem; color:var(--text2); margin-top:10px;">Normalising Gaussian vectors samples the sphere uniformly &mdash; sampling angles uniformly would crowd the poles. Seed-1 estimate 7.5401764592 versus exact 12&pi;/5 &asymp; 7.5398223686; the Monte Carlo figure is an approximate expected value, not a reprint of the exact constant. An approximate 95% half-width is 1.96&middot;SE, not a guaranteed error.</p>
         </div>
     </section>
