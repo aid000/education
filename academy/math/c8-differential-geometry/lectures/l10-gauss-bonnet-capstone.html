@@ -255,7 +255,11 @@ outdir = "c8_curvature_gallery"
 os.makedirs(outdir, exist_ok=True)
 u, v = sp.symbols("u v", real=True)
 
-def fund_forms(r, a, b):
+def fund_forms(r, a, b, abs_simplify=False):
+    <span class="c"># Area density is the nonnegative Euclidean norm ||r_a × r_b||.</span>
+    <span class="c"># Drop Abs only after a stated chart on which that norm equals a positive</span>
+    <span class="c"># expression (sphere: u in (0, pi), ||ru×rv|| = sin u). A general helper</span>
+    <span class="c"># that always drops Abs can reverse n on a valid chart (u in (-pi, 0)).</span>
     ra, rb = r.diff(a), r.diff(b)
     E = sp.simplify(ra.dot(ra))
     F = sp.simplify(ra.dot(rb))
@@ -263,7 +267,9 @@ def fund_forms(r, a, b):
     nvec = ra.cross(rb)
     nlen2 = sp.simplify(nvec.dot(nvec))
     assert sp.simplify(nlen2 - (E*G - F**2)) == 0          <span class="c"># |r_a×r_b|² = det(JᵀJ)</span>
-    area = sp.simplify(sp.sqrt(nlen2)).replace(sp.Abs, lambda t: t)
+    area = sp.simplify(sp.sqrt(nlen2))
+    if abs_simplify:
+        area = sp.simplify(area.replace(sp.Abs, lambda t: t))
     n = nvec / area                                        <span class="c"># oriented chart, area &gt; 0</span>
     e = sp.simplify(r.diff(a, 2).dot(n))
     f = sp.simplify(r.diff(a).diff(b).dot(n))
@@ -277,7 +283,18 @@ sphere = sp.Matrix([sp.sin(u)*sp.cos(v), sp.sin(u)*sp.sin(v), sp.cos(u)])
 torus  = sp.Matrix([(2+sp.cos(v))*sp.cos(u), (2+sp.cos(v))*sp.sin(u), sp.sin(v)])
 cat    = sp.Matrix([sp.cosh(u)*sp.cos(v), sp.cosh(u)*sp.sin(v), u])
 hel    = sp.Matrix([sp.sinh(u)*sp.cos(v), sp.sinh(u)*sp.sin(v), v])  <span class="c"># u = sinh s</span>
-ff_s, ff_t, ff_c, ff_h = [fund_forms(r, u, v) for r in (sphere, torus, cat, hel)]
+ff_s = fund_forms(sphere, u, v, abs_simplify=True)   <span class="c"># chart u in (0, pi)</span>
+ff_t = fund_forms(torus, u, v, abs_simplify=True)    <span class="c"># 2+cos v &gt; 0</span>
+ff_c = fund_forms(cat, u, v, abs_simplify=True)      <span class="c"># cosh u &gt; 0</span>
+ff_h = fund_forms(hel, u, v, abs_simplify=True)      <span class="c"># same local chart</span>
+<span class="c"># Negative-u sphere patch: keep Abs. At u=-pi/2, v=0, ru×rv / || || = (1,0,0)</span>
+<span class="c"># while position = (-1,0,0), so n is inward and H = +1 under S = -dN.</span>
+ff_s_neg = fund_forms(sphere, u, v, abs_simplify=False)
+print("sphere H at u=-pi/2 (keep Abs):", ff_s_neg["H"].subs({u: -sp.pi/2, v: 0}))
+print("sphere H at u=+pi/2 (keep Abs):", ff_s_neg["H"].subs({u:  sp.pi/2, v: 0}))
+assert abs(float(ff_s_neg["H"].subs({u: -sp.pi/2, v: 0})) - 1) &lt; 1e-10
+assert abs(float(ff_s_neg["H"].subs({u:  sp.pi/2, v: 0})) + 1) &lt; 1e-10
+assert abs(float(ff_s_neg["K"].subs({u: -sp.pi/2, v: 0})) - 1) &lt; 1e-10
 for name, ff in (("sphere", ff_s), ("torus", ff_t), ("catenoid", ff_c), ("helicoid*", ff_h)):
     print(name, "I:", ff["E"], ff["F"], ff["G"], " II:", ff["e"], ff["f"], ff["g"], " K,H:", ff["K"], ff["H"])
 
@@ -317,11 +334,18 @@ assert abs(I_full) &lt; 1e-10
 <span class="c"># full-period midpoint ≈ 2e-15 (roundoff varies by environment)</span>
 <span class="c"># subregion n=20,40,80,160 errors ≈ 4.0e-4, 1.0e-4, 2.5e-5, 6.3e-6</span>
 
-def save_surf(path, X, Y, Z, C, title):
+def save_surf(path, X, Y, Z, C, title, vmin=-1.0, vmax=1.0):
+    <span class="c"># Shared diverging scale centred at 0 so the same K is the same colour</span>
+    <span class="c"># across the gallery (sphere K=1 is warm, not coolwarm(0)=blue).</span>
+    from matplotlib.colors import TwoSlopeNorm
     fig = plt.figure(figsize=(5.2, 4.4))
     ax = fig.add_subplot(111, projection="3d")
-    cnorm = (C - C.min()) / (C.max() - C.min() + 1e-12)
-    ax.plot_surface(X, Y, Z, facecolors=plt.cm.coolwarm(cnorm), rstride=2, cstride=2, linewidth=0)
+    norm = TwoSlopeNorm(vmin=vmin, vcenter=0.0, vmax=vmax)
+    ax.plot_surface(X, Y, Z, facecolors=plt.cm.coolwarm(norm(C)),
+                    rstride=2, cstride=2, linewidth=0)
+    mappable = plt.cm.ScalarMappable(cmap=plt.cm.coolwarm, norm=norm)
+    mappable.set_array(C)
+    fig.colorbar(mappable, ax=ax, shrink=0.65, pad=0.08, label="K")
     ax.set_title(title); ax.set_axis_off()
     fig.tight_layout(); fig.savefig(path, dpi=120, bbox_inches="tight"); plt.close(fig)
     print("saved", path)

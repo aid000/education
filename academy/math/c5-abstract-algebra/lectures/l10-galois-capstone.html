@@ -389,11 +389,16 @@ def report(name, G):
     n = int(G.order())
     fac = factorint(n)
     parts = [f"n_{p}={n_p(G, p)}" for p in sorted(fac)]
+    classes = [len(c) for c in G.conjugacy_classes()]
+    class_sum = sum(classes)
     print(f"{name:14} {n:4}  {' '.join(parts):&lt;22} "
+          f"cl_sum={class_sum:&lt;4} "
           f"{str(sylow_count_constraints_ok(G)):&lt;8} "
           f"{element_order_divisibility_ok(G)}")
+    if class_sum != n:
+        print("  WARNING: conjugacy class sizes do not sum to |G|")
 
-print(f"{'G':14} {'|G|':>4}  {'n_p':&lt;22} {'sylow':&lt;8} {'elem_ord'}")
+print(f"{'G':14} {'|G|':>4}  {'n_p':&lt;22} {'cl_sum':&lt;11} {'sylow':&lt;8} {'elem_ord'}")
 for name, G in (
     ("C15", CyclicGroup(15)),
     ("D4", DihedralGroup(4)),
@@ -428,13 +433,24 @@ print("abelian counts by order:", [len(abelian_by_order[i]) for i in range(1, 33
 print("D1,D2,D3 orders:", [DihedralGroup(n).order() for n in (1, 2, 3)])
 <span class="c"># [2, 4, 6]  D1 ≅ C2, D2 ≅ V4, D3 ≅ S3. A5 order 60 excluded.</span>
 
-n_rows = len(cyclic) + len(dihedral) + len(symmetric) + len(alternating) + len(abelian)
+named = cyclic + dihedral + symmetric + alternating + abelian
+n_rows = len(named)
 print("constructor rows (aliases across families remain):", n_rows) <span class="c"># 111</span>
-all_ok = True
-for _, G in cyclic + dihedral + symmetric + alternating + abelian:
-    all_ok = all_ok and element_order_divisibility_ok(G) and sylow_count_constraints_ok(G)
-print("all element_order_divisibility_ok and sylow_count_constraints_ok:", all_ok)
-<span class="c"># True</span>
+print("abelian isomorphism types in this list:", len(abelian))       <span class="c"># 55</span>
+flag_e, flag_s, failed = [], [], []
+for name, G in named:
+    report(name, G)   <span class="c"># one row per constructor; no short-circuit</span>
+    e_ok = element_order_divisibility_ok(G)
+    s_ok = sylow_count_constraints_ok(G)
+    flag_e.append(e_ok)
+    flag_s.append(s_ok)
+    if not (e_ok and s_ok):
+        failed.append(name)
+print("printed constructor rows:", len(flag_e))
+print("all element_order_divisibility_ok:", all(flag_e))
+print("all sylow_count_constraints_ok:", all(flag_s))
+print("failures by name:", failed)
+<span class="c"># True, True, []</span>
 print("NOT all groups of order &lt;= 32 (Q8 and nonabelian C7 rtimes C3 are absent).")
 print("n=16 abelian:", abelian_by_order[16])
 <span class="c"># ['C16', 'C8xC2', 'C4xC4', 'C4xC2xC2', 'C2xC2xC2xC2']</span>

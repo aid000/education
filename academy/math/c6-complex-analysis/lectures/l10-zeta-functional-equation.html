@@ -169,7 +169,7 @@
         <h2><span class="n">10.1</span>The Dirichlet series for Re(s) &gt; 1</h2>
         <p>For a complex variable s = σ + it, write n<sup>−s</sup> = n<sup>−σ</sup> e<sup>−it log n</sup>. The series</p>
         <div class="eq">ζ(s) := Σ<sub>n=1</sub><sup>∞</sup> n<sup>−s</sup>, &nbsp; Re(s) &gt; 1<small>Absolute and locally uniform convergence: Σ n<sup>−σ</sup> is a real p-series with p = σ &gt; 1. On Re(s) ≥ 1 + δ the majorant n<sup>−1−δ</sup> gives uniform convergence, so ζ is holomorphic there (Weierstrass M-test, C4). Products of Dirichlet series, when justified, multiply coefficients by convolution, not pointwise.</small></div>
-        <p>At s = 1 the series is the harmonic series, which diverges. That divergence is not a removable singularity of the continued function: ζ has a <strong>simple pole at s = 1</strong> with residue 1. (The partial sums of n<sup>−1</sup> grow like log N, and the meromorphic continuation matches that logarithmic blow-up.) For Re(s) ≤ 1 the original series does not converge (conditionally or otherwise, at s = 1; for σ ≤ 1, s ≠ 1 the terms fail to go to 0 fast enough for absolute convergence, and for σ ≤ 0 they do not go to 0 at all).</p>
+        <p>At s = 1 the series is the harmonic series, which diverges. That divergence is not a removable singularity of the continued function: ζ has a <strong>simple pole at s = 1</strong> with residue 1. (The partial sums of n<sup>−1</sup> grow like log N, and the meromorphic continuation matches that logarithmic blow-up.) For Re(s) ≤ 1 the original Dirichlet series does not converge, absolutely or otherwise. Absolute convergence fails for σ ≤ 1 because Σ n<sup>−σ</sup> is a p-series with p ≤ 1; that is not by itself ordinary divergence. Ordinary divergence is a separate fact: at s = 1 the harmonic series diverges; for σ = 1 and t ≠ 0 the rotating terms n<sup>−it</sup> have no limit as a series (partial sums stay bounded away from a Cauchy sequence); for 0 &lt; σ &lt; 1, Euler summation gives Σ<sub>n≤N</sub> n<sup>−s</sup> = N<sup>1−s</sup>/(1−s) + C(s) + O(N<sup>−σ</sup>), whose magnitude grows; for σ ≤ 0 the terms fail the term test. The meromorphic continuation is a different object from this original series.</p>
         <p>An Euler product ζ(s) = ∏_p (1 − p<sup>−s</sup>)<sup>−1</sup> exists for Re(s) &gt; 1 and is the reason ζ knows about primes. The proof — unique factorisation, rearranging a double product — is Mathematics C7, not this lecture. You may use the slogan “Euler product exists on Re(s) &gt; 1”; you may not quote it as proved here. Everything below is continuation and symmetry, not primes.</p>
         <p>Special values on the convergent half-plane are classical: ζ(2) = π<sup>2</sup>/6, ζ(4) = π<sup>4</sup>/90, and ζ(2k) is a rational multiple of π<sup>2k</sup>. Those are Fourier/Parseval facts (Basel problem), not continuation facts. The interesting numbers sit to the left of Re(s) = 1, where the series has nothing to say until you continue.</p>
     </section>
@@ -270,19 +270,34 @@ import warnings
 
 mp.mp.dps = 50
 
-def Lambda_zeta(s):
+def Lambda_zeta(s, _flip=False):
+    <span class="c"># Meromorphic; simple poles at 0 and 1. At negative even integers the</span>
+    <span class="c"># Gamma pole cancels a trivial zero of zeta: evaluate via Lambda(s)=Lambda(1-s).</span>
+    s = mp.mpc(s)
+    if s == 0 or s == 1:
+        raise ValueError("Lambda_zeta has simple poles at s=0 and s=1")
+    if (s.real &lt; 0.5) and (not _flip):
+        return Lambda_zeta(1 - s, _flip=True)
     return mp.power(mp.pi, -s/2) * mp.gamma(s/2) * mp.zeta(s)
 
 def xi(s):
+    <span class="c"># Entire. Exact values xi(0)=xi(1)=1/2 avoid the cancelled poles of Lambda.</span>
+    s = mp.mpc(s)
+    if s == 0 or s == 1:
+        return mp.mpf("0.5")
     return mp.mpf("0.5") * s * (s - 1) * Lambda_zeta(s)
 
 print("zeta(2)  =", mp.zeta(2), "  pi^2/6 =", mp.pi**2 / 6)
 print("zeta(-1) =", mp.zeta(-1), "  -1/12 =", mp.mpf("-1")/12)
-print("zeta(-2) =", mp.zeta(-2))     <span class="c"># trivial zero</span>
+print("zeta(-2) =", mp.zeta(-2))     <span class="c"># trivial zero, not a pole</span>
+print("zeta(0)  =", mp.zeta(0))      <span class="c"># -1/2, regular</span>
 
 print("Lambda_zeta(2)  =", Lambda_zeta(2))
 print("Lambda_zeta(-1) =", Lambda_zeta(-1))
+print("Lambda_zeta(-2) =", Lambda_zeta(-2), "  Lambda_zeta(3) =", Lambda_zeta(3))
 print("xi(2)           =", xi(2))    <span class="c"># factor 1/2 s(s-1)=1 here</span>
+print("xi(0), xi(1)    =", xi(0), xi(1))
+print("xi(-2), xi(3)   =", xi(-2), xi(3))
 
 s_line = mp.mpc("0.5", "14.13")
 print("|Lambda_zeta(0.5+14.13j)| =", abs(Lambda_zeta(s_line)))
@@ -303,7 +318,7 @@ W = np.empty(S.shape, dtype=np.complex128)
 for i in range(S.shape[0]):
     for j in range(S.shape[1]):
         ss = mp.mpc(float(S[i, j]), float(T[i, j]))
-        if abs(ss - 1) &lt; 0.08 or abs(ss) &lt; 0.08:
+        if abs(ss - 1) &lt; 0.08:          <span class="c"># pole of zeta is s=1 only; zeta(0)=-1/2</span>
             W[i, j] = np.nan + 1j * np.nan
         else:
             W[i, j] = complex(mp.zeta(ss))
@@ -322,12 +337,15 @@ with warnings.catch_warnings():
 RGB[mask] = 1.0   <span class="c"># white + legend: poles, not zeros</span>
 assert np.isfinite(RGB).all()
 
+ds = (sigma[-1] - sigma[0]) / (len(sigma) - 1)
+dt = (tau[-1] - tau[0]) / (len(tau) - 1)
 fig, ax = plt.subplots(figsize=(6, 4), dpi=100)
 ax.imshow(RGB, origin="lower",
-          extent=[sigma[0], sigma[-1], tau[0], tau[-1]],
+          extent=[sigma[0] - ds/2, sigma[-1] + ds/2,
+                  tau[0] - dt/2, tau[-1] + dt/2],
           aspect="equal")
 ax.set_xlabel("Re s"); ax.set_ylabel("Im s")
-ax.set_title("zeta thumbnail (arg = hue; white = masked pole)")
+ax.set_title("zeta thumbnail (arg = hue; white = masked pole of zeta at s=1)")
 fig.savefig("zeta_week10_thumb.png")
 plt.close(fig)
 print("wrote zeta_week10_thumb.png")
@@ -336,8 +354,10 @@ print("RGB finite:", bool(np.isfinite(RGB).all()), "masked pixels:", int(mask.su
 <span class="c"># expected (dps=50, truncated in comments):</span>
 <span class="c">#   zeta(2)  = 1.6449340668482264...   pi^2/6 matches</span>
 <span class="c">#   zeta(-1) = -0.0833333333333333...  -1/12 matches</span>
-<span class="c">#   zeta(-2) = 0.0</span>
+<span class="c">#   zeta(-2) = 0.0   (trivial zero, not a pole)</span>
+<span class="c">#   zeta(0)  = -0.5  (regular)</span>
 <span class="c">#   Lambda_zeta(2) = Lambda_zeta(-1) = xi(2) = 0.5235987755982988...  (= pi/6)</span>
+<span class="c">#   Lambda_zeta(-2) = Lambda_zeta(3);  xi(0)=xi(1)=1/2;  xi(-2)=xi(3)</span>
 <span class="c">#   |Lambda_zeta(0.5+14.13j)| = 6.55450868644e-8</span>
 <span class="c">#   off-line s=0.3+7j: Lambda_zeta(s)=Lambda_zeta(1-s)</span>
 <span class="c">#       ≈ -0.006133119761 + 0.000788601190 j,  rel err ~ 1e-51</span>

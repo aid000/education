@@ -186,9 +186,21 @@ print(f"{np.linalg.cond(H):.2e}   {np.linalg.cond(H.T @ H):.2e}")  <span class="
 Ad = np.array([[1.,1],[2,2]]); bd = np.array([1.,2])
 print(np.linalg.lstsq(Ad, bd, rcond=None)[0])  <span class="c"># [0.5, 0.5]</span>
 
-<span class="c"># From-scratch thin QR (Week 8 checkpoint). Normalise only a nonzero residual.</span>
-def cgs(A, tol=1e-14):
+<span class="c"># From-scratch thin QR (Week 8 checkpoint). Full column rank, m&gt;=n; scale-relative residual.</span>
+def _as_finite_matrix(A, name):
+    A = np.asarray(A, dtype=float)
+    if A.ndim != 2:
+        raise ValueError(name + " requires a 2-D finite real matrix")
+    if not np.all(np.isfinite(A)):
+        raise ValueError(name + " requires finite real entries")
+    return A
+
+def cgs(A, rel_tol=1e-12):
+    A = _as_finite_matrix(A, "cgs")
     m, n = A.shape
+    if m &lt; n:
+        raise ValueError("cgs requires m &gt;= n (thin QR)")
+    col_scale = max(np.linalg.norm(A, 2), np.finfo(float).tiny)
     Q = np.zeros((m, n)); R = np.zeros((n, n))
     for k in range(n):
         v = A[:, k].copy()
@@ -196,13 +208,17 @@ def cgs(A, tol=1e-14):
             R[i, k] = Q[:, i] @ A[:, k]     <span class="c"># classical: original v_k</span>
             v = v - R[i, k] * Q[:, i]
         nrm = np.linalg.norm(v)
-        if nrm &lt;= tol:
-            continue
+        if nrm &lt;= rel_tol * col_scale:
+            raise ValueError("cgs requires full column rank; column %d dependent" % k)
         R[k, k] = nrm; Q[:, k] = v / nrm
     return Q, R
 
-def mgs(A, tol=1e-14):
+def mgs(A, rel_tol=1e-12):
+    A = _as_finite_matrix(A, "mgs")
     m, n = A.shape
+    if m &lt; n:
+        raise ValueError("mgs requires m &gt;= n (thin QR)")
+    col_scale = max(np.linalg.norm(A, 2), np.finfo(float).tiny)
     Q = np.zeros((m, n)); R = np.zeros((n, n))
     for k in range(n):
         v = A[:, k].copy()
@@ -210,8 +226,8 @@ def mgs(A, tol=1e-14):
             R[i, k] = Q[:, i] @ v           <span class="c"># modified: updated residual</span>
             v = v - R[i, k] * Q[:, i]
         nrm = np.linalg.norm(v)
-        if nrm &lt;= tol:
-            continue
+        if nrm &lt;= rel_tol * col_scale:
+            raise ValueError("mgs requires full column rank; column %d dependent" % k)
         R[k, k] = nrm; Q[:, k] = v / nrm
     return Q, R
 

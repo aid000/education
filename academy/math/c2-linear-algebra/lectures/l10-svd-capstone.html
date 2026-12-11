@@ -168,8 +168,22 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-def cgs(A, tol=1e-14):
+def _as_finite_matrix(A, name):
+    A = np.asarray(A, dtype=float)
+    if A.ndim != 2:
+        raise ValueError(name + " requires a 2-D finite real matrix")
+    if not np.all(np.isfinite(A)):
+        raise ValueError(name + " requires finite real entries")
+    return A
+
+def cgs(A, rel_tol=1e-12):
+    <span class="c"># Thin QR. Requires m&gt;=n and full column rank (scale-relative residual).</span>
+    <span class="c"># Rank deficiency raises; zero columns are not silently skipped.</span>
+    A = _as_finite_matrix(A, "cgs")
     m, n = A.shape
+    if m &lt; n:
+        raise ValueError("cgs requires m &gt;= n (thin QR)")
+    col_scale = max(np.linalg.norm(A, 2), np.finfo(float).tiny)
     Q = np.zeros((m, n)); R = np.zeros((n, n))
     for k in range(n):
         v = A[:, k].copy()
@@ -177,14 +191,18 @@ def cgs(A, tol=1e-14):
             R[i, k] = Q[:, i] @ A[:, k]   <span class="c"># classical: original column</span>
             v = v - R[i, k] * Q[:, i]
         nrm = np.linalg.norm(v)
-        if nrm &lt;= tol:
-            continue
+        if nrm &lt;= rel_tol * col_scale:
+            raise ValueError("cgs requires full column rank; column %d dependent" % k)
         R[k, k] = nrm
         Q[:, k] = v / nrm
     return Q, R
 
-def mgs(A, tol=1e-14):
+def mgs(A, rel_tol=1e-12):
+    A = _as_finite_matrix(A, "mgs")
     m, n = A.shape
+    if m &lt; n:
+        raise ValueError("mgs requires m &gt;= n (thin QR)")
+    col_scale = max(np.linalg.norm(A, 2), np.finfo(float).tiny)
     Q = np.zeros((m, n)); R = np.zeros((n, n))
     for k in range(n):
         v = A[:, k].copy()
@@ -192,8 +210,8 @@ def mgs(A, tol=1e-14):
             R[i, k] = Q[:, i] @ v         <span class="c"># modified: updated residual</span>
             v = v - R[i, k] * Q[:, i]
         nrm = np.linalg.norm(v)
-        if nrm &lt;= tol:
-            continue
+        if nrm &lt;= rel_tol * col_scale:
+            raise ValueError("mgs requires full column rank; column %d dependent" % k)
         R[k, k] = nrm
         Q[:, k] = v / nrm
     return Q, R
@@ -225,24 +243,34 @@ for label, Mx in [("well-conditioned 50x2", W), ("Lauchli eps=1e-8", L)]:
 <span class="c"># For σ &gt; 0 set u = Av/σ; complete orthonormal bases for the zero singular values;</span>
 <span class="c"># clip tiny negative eigenvalues of AᵀA only within a stated tolerance.</span>
 <span class="c"># Compare subspaces / reconstruction, not column signs (repeated σ permit rotations).</span>
-def svd_ata(A, eig_tol=1e-14):
+def svd_ata(A, rel_tol=1e-12):
+    <span class="c"># Educational SVD via eigen(A.T @ A). Domain: finite real 2-D matrix.</span>
+    <span class="c"># Rank r = #{sigma &gt; rel_tol * max(sigma)}, clipped to min(m, n).</span>
+    <span class="c"># Retained Sigma diagonals match constructed U columns. Not production SVD:</span>
+    <span class="c"># A.T @ A squares the condition number — use numpy.linalg.svd in practice.</span>
+    A = _as_finite_matrix(A, "svd_ata")
     m, n = A.shape
     w, V = np.linalg.eigh(A.T @ A)
-    w = np.where((w &lt; 0) &amp; (np.abs(w) &lt; eig_tol), 0.0, w)
+    w_max = float(np.max(np.abs(w))) if w.size else 0.0
+    clip = rel_tol * max(w_max, np.finfo(float).tiny)
+    w = np.where((w &lt; 0) &amp; (np.abs(w) &lt; clip), 0.0, w)
+    if np.any(w &lt; -clip):
+        raise ValueError("A.T @ A has a large negative eigenvalue")
     order = np.argsort(w)[::-1]
     w, V = w[order], V[:, order]
     sig = np.sqrt(np.maximum(w, 0.0))
-    U = np.zeros((m, m))
-    r = int(np.sum(sig &gt; eig_tol))
+    sig_max = float(sig[0]) if sig.size else 0.0
+    thresh = rel_tol * max(sig_max, np.finfo(float).tiny)
+    r = min(int(np.sum(sig &gt; thresh)), m, n)
     cols = []
     for i in range(r):
         u = A @ V[:, i] / sig[i]
-        cols.append(u)
-        U[:, i] = u
-    <span class="c"># Complete to an orthonormal basis of R^m. Check the count BEFORE
-    # appending, and reorthogonalise twice: at m = 240 the leftover from an
-    # already-full basis is ~1e-13, which sails past eig_tol and appends
-    # phantom columns. The 3x2 toy never reached this branch.</span>
+        un = np.linalg.norm(u)
+        if un == 0:
+            raise ValueError("svd_ata: retained left vector vanished")
+        cols.append(u / un)
+    <span class="c"># Complete to an ONB of R^m. Check the count BEFORE appending, and
+    # reorthogonalise twice: at m = 240 leftover ~1e-13 can spawn phantoms.</span>
     for e in np.eye(m):
         if len(cols) &gt;= m:
             break
@@ -253,9 +281,26 @@ def svd_ata(A, eig_tol=1e-14):
         nrm = np.linalg.norm(v)
         if nrm &gt; 1e-8:
             cols.append(v / nrm)
+    if len(cols) &lt; m:
+        leftover = np.eye(m)
+        for q in cols:
+            leftover = leftover - np.outer(q, q)
+        Qf, _ = np.linalg.qr(leftover)
+        for j in range(Qf.shape[1]):
+            if len(cols) &gt;= m:
+                break
+            v = Qf[:, j].copy()
+            for q in cols:
+                v = v - (q @ v) * q
+            nrm = np.linalg.norm(v)
+            if nrm &gt; 1e-8:
+                cols.append(v / nrm)
+    if len(cols) != m:
+        raise ValueError("svd_ata: failed to complete U to m columns")
     U = np.column_stack(cols)
     Sigma = np.zeros((m, n))
-    np.fill_diagonal(Sigma, sig)
+    for i in range(r):
+        Sigma[i, i] = sig[i]
     return U, sig, V, Sigma
 
 A2 = np.array([[1., 1], [1, 1], [0, 0]])
@@ -308,12 +353,18 @@ for k in (1, 2, 5, 20):
         show_k[k].imshow(Mk, cmap="gray", vmin=vmin, vmax=vmax)
         show_k[k].set_title(f"rank ≤ {k}"); show_k[k].axis("off")
 <span class="c"># seed 0: k=1,2,5,20 relF 0.1617, 0.0423, 0.0413, 0.0367; store 0.8%, 1.7%, 4.2%, 16.7%</span>
-fig.tight_layout(); plt.close(fig)
+fig.tight_layout()
+fig.savefig("svd_image_reconstruction.png", dpi=120, bbox_inches="tight")
+plt.close(fig)
 
 fig, ax = plt.subplots()
 ax.plot(ks, rels, marker="o", label="rel. Frobenius error")
 ax.plot(ks, keeps, marker="s", label="storage ratio (may exceed 1)")
-ax.set_xlabel("k"); ax.legend(); plt.close(fig)
+ax.set_xlabel("k"); ax.set_ylabel("relative error / storage ratio")
+ax.legend()
+fig.savefig("svd_error_vs_storage.png", dpi=120, bbox_inches="tight")
+plt.close(fig)
+print("wrote svd_image_reconstruction.png, svd_error_vs_storage.png")
 
 <span class="c"># Random rank-≤k comparisons illustrate Eckart–Young–Mirsky; they do not prove it.</span>
 k = 5
